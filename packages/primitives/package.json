@@ -1,0 +1,32 @@
+{
+  "name": "@joistkit/primitives",
+  "version": "0.3.0",
+  "description": "Joistkit composition primitives (server side): defineApp, defineModule, defineEntity, defineOperation, can, defineEvent, on, defineJob, plus the joist-gen generator (spec 004)",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./testing": { "types": "./dist/testing/index.d.ts", "default": "./dist/testing/index.js" },
+    "./migrations/0000_joist_runtime.sql": "./dist/migrations/0000_joist_runtime.sql"
+  },
+  "bin": { "joist-gen": "./dist/gen/cli.js" },
+  "files": ["dist"],
+  "scripts": { "build": "tsc -p tsconfig.build.json" },
+  "dependencies": {
+    "drizzle-zod": "0.8.3"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "12.2.0",
+    "@nestjs/core": "12.2.0",
+    "@nestjs/platform-express": "12.2.0",
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "openapi-typescript": "7.13.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.5"
+  },
+  "peerDependenciesMeta": {
+    "openapi-typescript": { "optional": true }
+  }
+}

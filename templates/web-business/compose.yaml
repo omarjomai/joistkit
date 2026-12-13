@@ -1,0 +1,32 @@
+# `docker compose up -d --build` starts the app and its database. Only the app port is published;
+# the database is reachable from the app container only (FR-018).
+name: __APP_NAME__
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    environment:
+      # Local placeholder credentials, not secrets: the database is never published by this file.
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+    ports:
+      - ${APP_PORT:-3000}:3000
+
+volumes:
+  db-data:

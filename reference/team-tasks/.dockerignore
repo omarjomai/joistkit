@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.env*
+test-results
+playwright-report
+.joist
+config/semgrep-rules.yml

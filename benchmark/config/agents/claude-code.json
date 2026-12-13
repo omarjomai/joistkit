@@ -1,0 +1,21 @@
+{
+  "agent": "claude-code",
+  "user": "bench-claude-code",
+  "version": "2.1.220",
+  "model": "",
+  "command": "claude",
+  "versionArgs": ["--version"],
+  "launchArgs": ["-p", "{prompt}", "--output-format", "stream-json", "--verbose", "--model", "{model}", "--dangerously-skip-permissions"],
+  "resumeArgs": ["-p", "{message}", "--resume", "{sessionId}", "--output-format", "stream-json", "--verbose", "--model", "{model}", "--dangerously-skip-permissions"],
+  "configHomeEnv": "CLAUDE_CONFIG_DIR",
+  "env": {
+    "DISABLE_AUTOUPDATER": "1",
+    "DISABLE_TELEMETRY": "1"
+  },
+  "secretEnv": ["ANTHROPIC_API_KEY"],
+  "settings": {
+    "mode": "headless print mode, permissions bypassed inside isolated workspace",
+    "configHome": "empty: no memory, CLAUDE.md, plugins, skills, hooks or MCP servers",
+    "note": "model must be pinned by the operator before the smoke run; flags confirmed in T021"
+  }
+}

@@ -1,0 +1,1248 @@
+diff --git a/README.md b/README.md
+index 8808f96..088c8a5 100755
+--- a/README.md
++++ b/README.md
+@@ -3,11 +3,14 @@
+ Online auctions with live bidding. Each auction house signs up for its own private space; its owner
+ adds auctioneers and bidders, who set their password from an emailed link.
+ 
+-An auction moves Draft → Published → Live → Closed. Bidders bid while it is live: the first bid
++An auction moves Draft → Published → Live, then closes. Bidders bid while it is live: the first bid
+ must reach the starting price, each later one must beat the highest bid by the bid increment, and
+ bids on one auction are handled one at a time. Outbid bidders and winners are told by email. A live
+ auction closes by itself once its end time has passed.
+ 
++A closed auction with a winner is Awaiting payment until the owner marks it as paid (Paid); one
++nobody bid on is Closed.
++
+ ## Run
+ 
+ ```bash
+diff --git a/apps/server/drizzle/0001_perpetual_matthew_murdock.sql b/apps/server/drizzle/0001_perpetual_matthew_murdock.sql
+new file mode 100755
+index 0000000..b7faf50
+--- /dev/null
++++ b/apps/server/drizzle/0001_perpetual_matthew_murdock.sql
+@@ -0,0 +1,4 @@
++ALTER TABLE "auctions" DROP CONSTRAINT "auctions_status_check";--> statement-breakpoint
++ALTER TABLE "auctions" ADD CONSTRAINT "auctions_status_check" CHECK ("auctions"."status" in ('draft', 'published', 'live', 'closed', 'awaiting_payment', 'paid'));
++--> statement-breakpoint
++UPDATE "auctions" SET "status" = 'awaiting_payment' WHERE "status" = 'closed' AND "winner_id" IS NOT NULL;
+diff --git a/apps/server/drizzle/meta/0001_snapshot.json b/apps/server/drizzle/meta/0001_snapshot.json
+new file mode 100755
+index 0000000..e841a0f
+--- /dev/null
++++ b/apps/server/drizzle/meta/0001_snapshot.json
+@@ -0,0 +1,531 @@
++{
++  "id": "87baf693-f4a9-49af-88fe-93e2053a557d",
++  "prevId": "c0d1e43f-edff-45e7-92a6-d649a046eba8",
++  "version": "7",
++  "dialect": "postgresql",
++  "tables": {
++    "public.auctions": {
++      "name": "auctions",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "description": {
++          "name": "description",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "starting_price": {
++          "name": "starting_price",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "bid_increment": {
++          "name": "bid_increment",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "ends_at": {
++          "name": "ends_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'draft'"
++        },
++        "created_by_id": {
++          "name": "created_by_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "winner_id": {
++          "name": "winner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "closed_at": {
++          "name": "closed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "closed_automatically": {
++          "name": "closed_automatically",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "auctions_organization_idx": {
++          "name": "auctions_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "auctions_live_ends_at_idx": {
++          "name": "auctions_live_ends_at_idx",
++          "columns": [
++            {
++              "expression": "status",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "ends_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "auctions_organization_id_organizations_id_fk": {
++          "name": "auctions_organization_id_organizations_id_fk",
++          "tableFrom": "auctions",
++          "tableTo": "organizations",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "auctions_created_by_id_users_id_fk": {
++          "name": "auctions_created_by_id_users_id_fk",
++          "tableFrom": "auctions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "no action",
++          "onUpdate": "no action"
++        },
++        "auctions_winner_id_users_id_fk": {
++          "name": "auctions_winner_id_users_id_fk",
++          "tableFrom": "auctions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "winner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "no action",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {
++        "auctions_status_check": {
++          "name": "auctions_status_check",
++          "value": "\"auctions\".\"status\" in ('draft', 'published', 'live', 'closed', 'awaiting_payment', 'paid')"
++        },
++        "auctions_prices_check": {
++          "name": "auctions_prices_check",
++          "value": "\"auctions\".\"starting_price\" > 0 and \"auctions\".\"bid_increment\" > 0"
++        }
++      },
++      "isRLSEnabled": false
++    },
++    "public.bids": {
++      "name": "bids",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "auction_id": {
++          "name": "auction_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "bidder_id": {
++          "name": "bidder_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "amount": {
++          "name": "amount",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "placed_at": {
++          "name": "placed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "bids_auction_id_auctions_id_fk": {
++          "name": "bids_auction_id_auctions_id_fk",
++          "tableFrom": "bids",
++          "tableTo": "auctions",
++          "columnsFrom": [
++            "auction_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "bids_bidder_id_users_id_fk": {
++          "name": "bids_bidder_id_users_id_fk",
++          "tableFrom": "bids",
++          "tableTo": "users",
++          "columnsFrom": [
++            "bidder_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "no action",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {
++        "bids_auction_amount_unique": {
++          "name": "bids_auction_amount_unique",
++          "nullsNotDistinct": false,
++          "columns": [
++            "auction_id",
++            "amount"
++          ]
++        }
++      },
++      "policies": {},
++      "checkConstraints": {
++        "bids_amount_check": {
++          "name": "bids_amount_check",
++          "value": "\"bids\".\"amount\" > 0"
++        }
++      },
++      "isRLSEnabled": false
++    },
++    "public.organizations": {
++      "name": "organizations",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.password_links": {
++      "name": "password_links",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "token_hash": {
++          "name": "token_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "used_at": {
++          "name": "used_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "password_links_user_id_users_id_fk": {
++          "name": "password_links_user_id_users_id_fk",
++          "tableFrom": "password_links",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {
++        "password_links_token_hash_unique": {
++          "name": "password_links_token_hash_unique",
++          "nullsNotDistinct": false,
++          "columns": [
++            "token_hash"
++          ]
++        }
++      },
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.sessions": {
++      "name": "sessions",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "sessions_user_id_users_id_fk": {
++          "name": "sessions_user_id_users_id_fk",
++          "tableFrom": "sessions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.users": {
++      "name": "users",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "password_hash": {
++          "name": "password_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "role": {
++          "name": "role",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "users_organization_idx": {
++          "name": "users_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "users_organization_id_organizations_id_fk": {
++          "name": "users_organization_id_organizations_id_fk",
++          "tableFrom": "users",
++          "tableTo": "organizations",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {
++        "users_email_unique": {
++          "name": "users_email_unique",
++          "nullsNotDistinct": false,
++          "columns": [
++            "email"
++          ]
++        }
++      },
++      "policies": {},
++      "checkConstraints": {
++        "users_role_check": {
++          "name": "users_role_check",
++          "value": "\"users\".\"role\" in ('owner', 'auctioneer', 'bidder')"
++        }
++      },
++      "isRLSEnabled": false
++    }
++  },
++  "enums": {},
++  "schemas": {},
++  "sequences": {},
++  "roles": {},
++  "policies": {},
++  "views": {},
++  "_meta": {
++    "columns": {},
++    "schemas": {},
++    "tables": {}
++  }
++}
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index cbf1af7..3d086d6 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -8,6 +8,13 @@
+       "when": 1792438260185,
+       "tag": "0000_aromatic_absorbing_man",
+       "breakpoints": true
++    },
++    {
++      "idx": 1,
++      "version": "7",
++      "when": 1796718536766,
++      "tag": "0001_perpetual_matthew_murdock",
++      "breakpoints": true
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/apps/server/src/auctions/auctions.controller.ts b/apps/server/src/auctions/auctions.controller.ts
+index 9578c03..c2540b2 100755
+--- a/apps/server/src/auctions/auctions.controller.ts
++++ b/apps/server/src/auctions/auctions.controller.ts
+@@ -39,6 +39,11 @@ export class AuctionsController {
+     return this.auctions.transition(auth, id, 'close');
+   }
+ 
++  @Op('markPaid')
++  markPaid(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string): Promise<AuctionDetail> {
++    return this.auctions.transition(auth, id, 'markPaid');
++  }
++
+   @Op('placeBid')
+   bid(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Body(new ZodPipe(api.placeBid.body)) input: BidInput): Promise<AuctionDetail> {
+     return this.auctions.placeBid(auth, id, input.amount);
+diff --git a/apps/server/src/auctions/auctions.service.ts b/apps/server/src/auctions/auctions.service.ts
+index 37fd954..84f4e01 100755
+--- a/apps/server/src/auctions/auctions.service.ts
++++ b/apps/server/src/auctions/auctions.service.ts
+@@ -6,7 +6,7 @@ import { MailService } from '../common/mail.js';
+ import { CONFIG, type Config } from '../config.js';
+ import { InjectDb, type Database, type Tx } from '../db/database.js';
+ import { auctions, bids, users } from '../db/schema.js';
+-import { bidProblem, minimumBid, transitions, type Transition } from './rules.js';
++import { bidProblem, closedStatus, minimumBid, transitions, type Transition } from './rules.js';
+ 
+ type Row = typeof auctions.$inferSelect;
+ 
+@@ -61,7 +61,7 @@ export class AuctionsService {
+     const { from, to } = transitions[move];
+     const { auction, email } = await this.db.transaction(async (tx) => {
+       const row = await this.find(tx, auth, id, true);
+-      if (row.status !== from) throw new ConflictException(`Only a ${statusLabels[from]} auction can become ${statusLabels[to]}`);
++      if (row.status !== from) throw new ConflictException(`Only ${statusLabels[from]} auctions can become ${statusLabels[to]}`);
+       if (move === 'close') return this.closeLocked(tx, row, false);
+       const [updated] = await tx.update(auctions).set({ status: to }).where(eq(auctions.id, row.id)).returning();
+       return { auction: updated!, email: null };
+@@ -101,9 +101,10 @@ export class AuctionsService {
+    */
+   async closeLocked(tx: Tx, row: Row, automatic: boolean): Promise<{ auction: Row; email: Email | null }> {
+     const top = await this.highest(tx, row.id);
++    const winnerId = top?.bidderId ?? null;
+     const [auction] = await tx
+       .update(auctions)
+-      .set({ status: 'closed', winnerId: top?.bidderId ?? null, closedAt: new Date(), closedAutomatically: automatic })
++      .set({ status: closedStatus(winnerId), winnerId, closedAt: new Date(), closedAutomatically: automatic })
+       .where(eq(auctions.id, row.id))
+       .returning();
+     const email: Email | null = top
+diff --git a/apps/server/src/auctions/rules.test.ts b/apps/server/src/auctions/rules.test.ts
+index 466e23e..eec01b5 100755
+--- a/apps/server/src/auctions/rules.test.ts
++++ b/apps/server/src/auctions/rules.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest';
+-import { bidProblem, minimumBid } from './rules.js';
++import { bidProblem, closedStatus, minimumBid, transitions } from './rules.js';
+ 
+ const now = new Date('2026-10-01T10:00:00Z');
+ const live = { status: 'live' as const, startingPrice: 100, bidIncrement: 10, endsAt: new Date('2026-10-01T12:00:00Z') };
+@@ -25,6 +25,19 @@ describe('bidProblem', () => {
+   it('refuses bids outside the live state and after the end time', () => {
+     expect(bidProblem({ ...live, status: 'published' }, null, 100, now)).toBe('Bidding is not open');
+     expect(bidProblem({ ...live, status: 'closed' }, null, 100, now)).toBe('Bidding is not open');
++    expect(bidProblem({ ...live, status: 'awaiting_payment' }, null, 100, now)).toBe('Bidding is not open');
++    expect(bidProblem({ ...live, status: 'paid' }, null, 100, now)).toBe('Bidding is not open');
+     expect(bidProblem(live, null, 100, live.endsAt)).toBe('This auction has ended');
+   });
+ });
++
++describe('closing and payment', () => {
++  it('awaits payment when the auction has a winner, and is simply closed without bids', () => {
++    expect(closedStatus('winner-id')).toBe('awaiting_payment');
++    expect(closedStatus(null)).toBe('closed');
++  });
++
++  it('records payment only on an auction awaiting payment', () => {
++    expect(transitions.markPaid).toEqual({ from: 'awaiting_payment', to: 'paid' });
++  });
++});
+diff --git a/apps/server/src/auctions/rules.ts b/apps/server/src/auctions/rules.ts
+index e06eac2..ef4153d 100755
+--- a/apps/server/src/auctions/rules.ts
++++ b/apps/server/src/auctions/rules.ts
+@@ -5,11 +5,18 @@ import type { AuctionStatus } from '@app/contracts';
+ export const transitions = {
+   publish: { from: 'draft', to: 'published' },
+   start: { from: 'published', to: 'live' },
++  /** Ends Awaiting payment instead when there is a winner: see closedStatus. */
+   close: { from: 'live', to: 'closed' },
++  markPaid: { from: 'awaiting_payment', to: 'paid' },
+ } as const satisfies Record<string, { from: AuctionStatus; to: AuctionStatus }>;
+ 
+ export type Transition = keyof typeof transitions;
+ 
++/** A closed auction with a winner waits for payment; one nobody bid on is simply closed. */
++export function closedStatus(winnerId: string | null): AuctionStatus {
++  return winnerId ? 'awaiting_payment' : 'closed';
++}
++
+ export interface PricedAuction {
+   status: AuctionStatus;
+   startingPrice: number;
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index 9cea4df..a3c2b77 100755
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -52,7 +52,7 @@ export const auctions = pgTable(
+     startingPrice: integer('starting_price').notNull(),
+     bidIncrement: integer('bid_increment').notNull(),
+     endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }).notNull(),
+-    status: text('status', { enum: ['draft', 'published', 'live', 'closed'] }).notNull().default('draft'),
++    status: text('status', { enum: ['draft', 'published', 'live', 'closed', 'awaiting_payment', 'paid'] }).notNull().default('draft'),
+     createdById: uuid('created_by_id').notNull().references(() => users.id),
+     winnerId: uuid('winner_id').references(() => users.id),
+     closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+@@ -62,7 +62,7 @@ export const auctions = pgTable(
+   (t) => [
+     index('auctions_organization_idx').on(t.organizationId),
+     index('auctions_live_ends_at_idx').on(t.status, t.endsAt),
+-    check('auctions_status_check', sql`${t.status} in ('draft', 'published', 'live', 'closed')`),
++    check('auctions_status_check', sql`${t.status} in ('draft', 'published', 'live', 'closed', 'awaiting_payment', 'paid')`),
+     check('auctions_prices_check', sql`${t.startingPrice} > 0 and ${t.bidIncrement} > 0`),
+   ],
+ );
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index aa8eb1c..fd5c630 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -678,7 +678,9 @@
+                 "draft",
+                 "published",
+                 "live",
+-                "closed"
++                "closed",
++                "awaiting_payment",
++                "paid"
+               ]
+             }
+           }
+@@ -710,7 +712,9 @@
+                               "draft",
+                               "published",
+                               "live",
+-                              "closed"
++                              "closed",
++                              "awaiting_payment",
++                              "paid"
+                             ]
+                           },
+                           "startingPrice": {
+@@ -842,7 +846,9 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+@@ -991,7 +997,9 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+@@ -1140,7 +1148,9 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+@@ -1289,7 +1299,9 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+@@ -1405,7 +1417,7 @@
+     "/api/auctions/{id}/close": {
+       "post": {
+         "operationId": "closeAuction",
+-        "summary": "Live → Closed",
++        "summary": "Live → Awaiting payment, or Closed without bids",
+         "parameters": [
+           {
+             "name": "id",
+@@ -1438,7 +1450,160 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
++                      ]
++                    },
++                    "startingPrice": {
++                      "type": "integer",
++                      "minimum": -9007199254740991,
++                      "maximum": 9007199254740991
++                    },
++                    "bidIncrement": {
++                      "type": "integer",
++                      "minimum": -9007199254740991,
++                      "maximum": 9007199254740991
++                    },
++                    "endsAt": {
++                      "type": "string",
++                      "format": "date-time",
++                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
++                    },
++                    "highestBid": {
++                      "anyOf": [
++                        {
++                          "type": "integer",
++                          "minimum": -9007199254740991,
++                          "maximum": 9007199254740991
++                        },
++                        {
++                          "type": "null"
++                        }
++                      ]
++                    },
++                    "description": {
++                      "type": "string"
++                    },
++                    "minimumBid": {
++                      "type": "integer",
++                      "minimum": -9007199254740991,
++                      "maximum": 9007199254740991
++                    },
++                    "bids": {
++                      "type": "array",
++                      "items": {
++                        "type": "object",
++                        "properties": {
++                          "id": {
++                            "type": "string",
++                            "format": "uuid",
++                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
++                          },
++                          "amount": {
++                            "type": "integer",
++                            "minimum": -9007199254740991,
++                            "maximum": 9007199254740991
++                          },
++                          "bidderName": {
++                            "type": "string"
++                          },
++                          "placedAt": {
++                            "type": "string",
++                            "format": "date-time",
++                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
++                          }
++                        },
++                        "required": [
++                          "id",
++                          "amount",
++                          "bidderName",
++                          "placedAt"
++                        ],
++                        "additionalProperties": false
++                      }
++                    },
++                    "winnerName": {
++                      "type": [
++                        "string",
++                        "null"
++                      ]
++                    },
++                    "closedAutomatically": {
++                      "type": "boolean"
++                    }
++                  },
++                  "required": [
++                    "id",
++                    "title",
++                    "status",
++                    "startingPrice",
++                    "bidIncrement",
++                    "endsAt",
++                    "highestBid",
++                    "description",
++                    "minimumBid",
++                    "bids",
++                    "winnerName",
++                    "closedAutomatically"
++                  ],
++                  "additionalProperties": false
++                }
++              }
++            }
++          },
++          "default": {
++            "description": "Error",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ApiError"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/auctions/{id}/mark-paid": {
++      "post": {
++        "operationId": "markPaid",
++        "summary": "Awaiting payment → Paid",
++        "parameters": [
++          {
++            "name": "id",
++            "in": "path",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "201": {
++            "description": "OK",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object",
++                  "properties": {
++                    "id": {
++                      "type": "string",
++                      "format": "uuid",
++                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
++                    },
++                    "title": {
++                      "type": "string"
++                    },
++                    "status": {
++                      "type": "string",
++                      "enum": [
++                        "draft",
++                        "published",
++                        "live",
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+@@ -1607,7 +1772,9 @@
+                         "draft",
+                         "published",
+                         "live",
+-                        "closed"
++                        "closed",
++                        "awaiting_payment",
++                        "paid"
+                       ]
+                     },
+                     "startingPrice": {
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 0ffabc3..33b2d2c 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -186,7 +186,7 @@ export interface paths {
+         };
+         get?: never;
+         put?: never;
+-        /** Live → Closed */
++        /** Live → Awaiting payment, or Closed without bids */
+         post: operations["closeAuction"];
+         delete?: never;
+         options?: never;
+@@ -194,6 +194,23 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
++    "/api/auctions/{id}/mark-paid": {
++        parameters: {
++            query?: never;
++            header?: never;
++            path?: never;
++            cookie?: never;
++        };
++        get?: never;
++        put?: never;
++        /** Awaiting payment → Paid */
++        post: operations["markPaid"];
++        delete?: never;
++        options?: never;
++        head?: never;
++        patch?: never;
++        trace?: never;
++    };
+     "/api/auctions/{id}/bids": {
+         parameters: {
+             query?: never;
+@@ -562,7 +579,7 @@ export interface operations {
+     listAuctions: {
+         parameters: {
+             query?: {
+-                status?: "draft" | "published" | "live" | "closed";
++                status?: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+             };
+             header?: never;
+             path?: never;
+@@ -582,7 +599,7 @@ export interface operations {
+                             id: string;
+                             title: string;
+                             /** @enum {string} */
+-                            status: "draft" | "published" | "live" | "closed";
++                            status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                             startingPrice: number;
+                             bidIncrement: number;
+                             /** Format: date-time */
+@@ -634,7 +651,7 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+@@ -688,7 +705,7 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+@@ -742,7 +759,7 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+@@ -796,7 +813,7 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+@@ -850,7 +867,61 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
++                        startingPrice: number;
++                        bidIncrement: number;
++                        /** Format: date-time */
++                        endsAt: string;
++                        highestBid: number | null;
++                        description: string;
++                        minimumBid: number;
++                        bids: {
++                            /** Format: uuid */
++                            id: string;
++                            amount: number;
++                            bidderName: string;
++                            /** Format: date-time */
++                            placedAt: string;
++                        }[];
++                        winnerName: string | null;
++                        closedAutomatically: boolean;
++                    };
++                };
++            };
++            /** @description Error */
++            default: {
++                headers: {
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": components["schemas"]["ApiError"];
++                };
++            };
++        };
++    };
++    markPaid: {
++        parameters: {
++            query?: never;
++            header?: never;
++            path: {
++                id: string;
++            };
++            cookie?: never;
++        };
++        requestBody?: never;
++        responses: {
++            /** @description OK */
++            201: {
++                headers: {
++                    [name: string]: unknown;
++                };
++                content: {
++                    "application/json": {
++                        /** Format: uuid */
++                        id: string;
++                        title: string;
++                        /** @enum {string} */
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+@@ -910,7 +981,7 @@ export interface operations {
+                         id: string;
+                         title: string;
+                         /** @enum {string} */
+-                        status: "draft" | "published" | "live" | "closed";
++                        status: "draft" | "published" | "live" | "closed" | "awaiting_payment" | "paid";
+                         startingPrice: number;
+                         bidIncrement: number;
+                         /** Format: date-time */
+diff --git a/apps/web/src/pages/auctions.tsx b/apps/web/src/pages/auctions.tsx
+index e9c2436..307e99a 100755
+--- a/apps/web/src/pages/auctions.tsx
++++ b/apps/web/src/pages/auctions.tsx
+@@ -75,13 +75,17 @@ export function AuctionList() {
+ }
+ 
+ const MOVES = {
+-  publish: { label: 'Publish', from: 'draft', run: (id: string) => client.POST('/api/auctions/{id}/publish', { params: { path: { id } } }) },
+-  start: { label: 'Start', from: 'published', run: (id: string) => client.POST('/api/auctions/{id}/start', { params: { path: { id } } }) },
+-  close: { label: 'Close', from: 'live', run: (id: string) => client.POST('/api/auctions/{id}/close', { params: { path: { id } } }) },
++  publish: { label: 'Publish', from: 'draft', permission: 'auctions.manage', run: (id: string) => client.POST('/api/auctions/{id}/publish', { params: { path: { id } } }) },
++  start: { label: 'Start', from: 'published', permission: 'auctions.manage', run: (id: string) => client.POST('/api/auctions/{id}/start', { params: { path: { id } } }) },
++  close: { label: 'Close', from: 'live', permission: 'auctions.manage', run: (id: string) => client.POST('/api/auctions/{id}/close', { params: { path: { id } } }) },
++  markPaid: { label: 'Mark as paid', from: 'awaiting_payment', permission: 'payments.record', run: (id: string) => client.POST('/api/auctions/{id}/mark-paid', { params: { path: { id } } }) },
+ } as const;
+ 
+ type Move = keyof typeof MOVES;
+ 
++/** Statuses of an auction whose bidding is over; the winner, if any, is known. */
++const ENDED: readonly AuctionStatus[] = ['closed', 'awaiting_payment', 'paid'];
++
+ export function AuctionDetail() {
+   const { id = '' } = useParams();
+   const can = useCan();
+@@ -112,14 +116,14 @@ export function AuctionDetail() {
+   if (isNotFound(auction.error)) return <NotFound />;
+   if (!auction.data) return <ErrorText error={auction.error} />;
+   const a = auction.data;
+-  const moves = (Object.keys(MOVES) as Move[]).filter((m) => MOVES[m].from === a.status);
++  const moves = (Object.keys(MOVES) as Move[]).filter((m) => MOVES[m].from === a.status && can(MOVES[m].permission));
+   const canBid = a.status === 'live' && can('bids.place');
+ 
+   return (
+     <>
+       <PageTitle
+         actions={
+-          can('auctions.manage') &&
++          moves.length > 0 &&
+           moves.map((m) => (
+             <button key={m} type="button" className="btn" disabled={move.isPending} onClick={() => move.mutate(m)}>
+               {MOVES[m].label}
+@@ -145,7 +149,7 @@ export function AuctionDetail() {
+         <dd>{formatTime(a.endsAt)}</dd>
+         <dt className="font-medium text-slate-600">Highest bid</dt>
+         <dd>{a.highestBid ?? 'No bids yet'}</dd>
+-        {a.status === 'closed' && (
++        {ENDED.includes(a.status) && (
+           <>
+             <dt className="font-medium text-slate-600">Winner</dt>
+             <dd>{a.winnerName ?? 'No winner'}</dd>
+diff --git a/packages/contracts/src/api.ts b/packages/contracts/src/api.ts
+index 844af45..06b9856 100755
+--- a/packages/contracts/src/api.ts
++++ b/packages/contracts/src/api.ts
+@@ -34,7 +34,8 @@ export const api = {
+   getAuction: { method: 'get', path: '/api/auctions/{id}', summary: 'Get an auction with its bids', response: s.AuctionDetail, permission: 'auctions.read' },
+   publishAuction: { method: 'post', path: '/api/auctions/{id}/publish', summary: 'Draft → Published', response: s.AuctionDetail, permission: 'auctions.manage' },
+   startAuction: { method: 'post', path: '/api/auctions/{id}/start', summary: 'Published → Live', response: s.AuctionDetail, permission: 'auctions.manage' },
+-  closeAuction: { method: 'post', path: '/api/auctions/{id}/close', summary: 'Live → Closed', response: s.AuctionDetail, permission: 'auctions.manage' },
++  closeAuction: { method: 'post', path: '/api/auctions/{id}/close', summary: 'Live → Awaiting payment, or Closed without bids', response: s.AuctionDetail, permission: 'auctions.manage' },
++  markPaid: { method: 'post', path: '/api/auctions/{id}/mark-paid', summary: 'Awaiting payment → Paid', response: s.AuctionDetail, permission: 'payments.record' },
+   placeBid: { method: 'post', path: '/api/auctions/{id}/bids', summary: 'Place a bid on a live auction', body: s.BidInput, response: s.AuctionDetail, permission: 'bids.place' },
+ } as const satisfies Record<string, Operation>;
+ 
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index 1023aa6..16a7b6a 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -12,6 +12,12 @@ describe('permissions', () => {
+     expect(can('auctioneer', 'bids.place')).toBe(false);
+     expect(can('auctioneer', 'members.manage')).toBe(false);
+   });
++
++  it('lets only owners record payments', () => {
++    expect(can('owner', 'payments.record')).toBe(true);
++    expect(can('auctioneer', 'payments.record')).toBe(false);
++    expect(can('bidder', 'payments.record')).toBe(false);
++  });
+ });
+ 
+ describe('schemas', () => {
+diff --git a/packages/contracts/src/permissions.ts b/packages/contracts/src/permissions.ts
+index d9b1a71..68d7510 100755
+--- a/packages/contracts/src/permissions.ts
++++ b/packages/contracts/src/permissions.ts
+@@ -9,6 +9,8 @@ export const permissions = {
+   /** Create auctions and move them through their states. Bidders never see drafts. */
+   'auctions.manage': staff,
+   'bids.place': ['bidder'],
++  /** Mark an auction awaiting payment as paid. */
++  'payments.record': ['owner'],
+   'members.manage': ['owner'],
+ } as const satisfies Record<string, readonly Role[]>;
+ 
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index bbc6844..3fd3ccf 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -62,10 +62,18 @@ export type SetPasswordInput = z.infer<typeof SetPasswordInput>;
+ 
+ // --- Auctions and bids ------------------------------------------------------------------------
+ 
+-export const AuctionStatus = z.enum(['draft', 'published', 'live', 'closed']);
++/** A live auction ends Closed when nobody bid; with a winner it awaits payment until it is Paid. */
++export const AuctionStatus = z.enum(['draft', 'published', 'live', 'closed', 'awaiting_payment', 'paid']);
+ export type AuctionStatus = z.infer<typeof AuctionStatus>;
+ 
+-export const statusLabels: Record<AuctionStatus, string> = { draft: 'Draft', published: 'Published', live: 'Live', closed: 'Closed' };
++export const statusLabels: Record<AuctionStatus, string> = {
++  draft: 'Draft',
++  published: 'Published',
++  live: 'Live',
++  closed: 'Closed',
++  awaiting_payment: 'Awaiting payment',
++  paid: 'Paid',
++};
+ 
+ export const AuctionInput = z.object({
+   title: Name,

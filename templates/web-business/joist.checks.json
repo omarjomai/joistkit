@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "kind": "app",
+  "profile": "web-business",
+  "templateVersion": "8",
+  "tools": {
+    "node": { "title": "Node.js 24 or newer", "version": ["node", "--version"], "requires": ">=24", "install": "install Node.js 24 or newer" },
+    "pnpm": { "title": "pnpm 12.8.1", "version": ["pnpm", "--version"], "requires": "12.8.1", "install": "run: corepack enable" },
+    "docker": { "title": "Docker with Compose v2", "version": ["docker", "compose", "version", "--short"], "requires": ">=2", "ready": ["docker", "info"], "install": "install Docker with the Compose v2 plugin and start it" },
+    "semgrep": { "title": "Semgrep 1.180.0", "version": ["semgrep", "--version"], "requires": "1.180.0", "install": "run: pipx install semgrep==1.180.0" }
+  },
+  "checks": [
+    {
+      "id": "install",
+      "title": "install (frozen lockfile)",
+      "rules": [],
+      "command": ["pnpm", "install", "--frozen-lockfile"],
+      "tools": ["node", "pnpm"],
+      "timeoutSeconds": 900,
+      "report": { "format": "exit", "defaultRule": "build", "file": "package.json", "message": "pnpm install --frozen-lockfile failed" }
+    },
+    {
+      "id": "build-contracts",
+      "title": "build the shared contracts",
+      "rules": [],
+      "command": ["pnpm", "exec", "tsc", "-p", "tsconfig.json"],
+      "cwd": "packages/contracts",
+      "needs": ["install"],
+      "report": { "format": "tsc", "defaultRule": "build" }
+    },
+    {
+      "id": "typecheck-api",
+      "title": "typecheck and build the API",
+      "rules": ["3"],
+      "command": ["pnpm", "exec", "tsc", "-p", "tsconfig.json"],
+      "cwd": "apps/api",
+      "needs": ["build-contracts"],
+      "report": { "format": "tsc", "defaultRule": "typecheck", "ruleMap": [{ "message": "Property 'policy' is missing", "rule": "3" }] }
+    },
+    {
+      "id": "app-loads",
+      "title": "the built app loads (every operation has a policy)",
+      "rules": ["3"],
+      "command": ["pnpm", "exec", "joist-check", "app-loads", "apps/api"],
+      "needs": ["typecheck-api"],
+      "report": { "format": "findings", "args": ["--report", "{report}"] }
+    },
+    {
+      "id": "generated-current",
+      "title": "generated files are current",
+      "rules": ["5"],
+      "command": ["pnpm", "exec", "joist-gen", "--check"],
+      "cwd": "apps/api",
+      "needs": ["app-loads"],
+      "report": { "format": "exit", "defaultRule": "5", "file": "apps/web/src/generated/api.ts", "message": "A generated file is not current; run pnpm gen:api" }
+    },
+    {
+      "id": "typecheck-web",
+      "title": "typecheck the web app",
+      "rules": [],
+      "command": ["pnpm", "exec", "tsc", "-p", "tsconfig.json", "--noEmit"],
+      "cwd": "apps/web",
+      "needs": ["build-contracts"],
+      "report": { "format": "tsc", "defaultRule": "typecheck" }
+    },
+    {
+      "id": "lint",
+      "title": "lint",
+      "rules": ["5", "6", "8"],
+      "command": ["pnpm", "exec", "eslint", "."],
+      "needs": ["build-contracts"],
+      "report": { "format": "eslint", "args": ["--format", "json-with-metadata", "--output-file", "{report}"], "defaultRule": "lint", "ruleMap": [{ "code": "ds/", "rule": "8" }] }
+    },
+    {
+      "id": "boundaries",
+      "title": "module boundaries and layers",
+      "rules": ["1", "5", "6", "7"],
+      "command": ["pnpm", "exec", "joist-check", "boundaries"],
+      "needs": ["install"],
+      "report": { "format": "findings", "args": ["--report", "{report}"] }
+    },
+    {
+      "id": "duplication",
+      "title": "duplication",
+      "rules": ["9"],
+      "command": ["pnpm", "exec", "joist-check", "duplication"],
+      "needs": ["install"],
+      "report": { "format": "findings", "args": ["--report", "{report}"] }
+    },
+    {
+      "id": "security",
+      "title": "security scan",
+      "rules": ["10"],
+      "command": ["pnpm", "exec", "joist-check", "security"],
+      "needs": ["install"],
+      "tools": ["semgrep"],
+      "report": { "format": "findings", "args": ["--report", "{report}"] }
+    },
+    {
+      "id": "silencing",
+      "title": "no silenced checks",
+      "rules": [],
+      "command": ["pnpm", "exec", "joist-check", "silencing"],
+      "needs": ["install"],
+      "report": { "format": "findings", "args": ["--report", "{report}"], "defaultRule": "silencing" }
+    },
+    {
+      "id": "unit-tests",
+      "title": "unit tests",
+      "rules": [],
+      "command": ["pnpm", "exec", "vitest", "run"],
+      "needs": ["build-contracts"],
+      "report": { "format": "vitest", "args": ["--reporter=default", "--reporter=json", "--outputFile.json={report}"], "defaultRule": "tests" }
+    },
+    {
+      "id": "isolation",
+      "title": "cross-organization isolation (Testcontainers)",
+      "rules": ["4"],
+      "command": ["pnpm", "exec", "vitest", "run", "--config", "vitest.db.config.ts", "apps/api/test/isolation.db.test.ts"],
+      "needs": ["build-contracts"],
+      "tools": ["docker"],
+      "timeoutSeconds": 900,
+      "report": { "format": "vitest", "args": ["--reporter=default", "--reporter=json", "--outputFile.json={report}"], "defaultRule": "4" }
+    },
+    {
+      "id": "image",
+      "title": "image build",
+      "rules": [],
+      "command": ["docker", "compose", "build"],
+      "env": { "COMPOSE_PROJECT_NAME": "__APP_NAME__-ci", "COMPOSE_FILE": "compose.yaml", "APP_PORT": "3100", "E2E_BASE_URL": "http://localhost:3100" },
+      "tools": ["docker"],
+      "timeoutSeconds": 900,
+      "report": { "format": "exit", "defaultRule": "build", "file": "Dockerfile", "message": "docker compose build failed" }
+    },
+    {
+      "id": "up",
+      "title": "compose up",
+      "rules": [],
+      "command": ["docker", "compose", "up", "-d"],
+      "env": { "COMPOSE_PROJECT_NAME": "__APP_NAME__-ci", "COMPOSE_FILE": "compose.yaml", "APP_PORT": "3100", "E2E_BASE_URL": "http://localhost:3100" },
+      "needs": ["image"],
+      "tools": ["docker"],
+      "report": { "format": "exit", "defaultRule": "e2e", "file": "compose.yaml", "message": "The containers did not start; CI and verify need port 3100 free" }
+    },
+    {
+      "id": "healthy",
+      "title": "wait for healthy (120 s)",
+      "rules": [],
+      "command": ["bash", "scripts/wait-healthy.sh"],
+      "env": { "COMPOSE_PROJECT_NAME": "__APP_NAME__-ci", "COMPOSE_FILE": "compose.yaml", "APP_PORT": "3100", "E2E_BASE_URL": "http://localhost:3100" },
+      "needs": ["up"],
+      "tools": ["docker"],
+      "timeoutSeconds": 180,
+      "report": { "format": "exit", "defaultRule": "e2e", "file": "compose.yaml", "message": "The app container did not become healthy" }
+    },
+    {
+      "id": "e2e",
+      "title": "end-to-end tests",
+      "rules": [],
+      "command": ["pnpm", "exec", "playwright", "test"],
+      "env": { "COMPOSE_PROJECT_NAME": "__APP_NAME__-ci", "COMPOSE_FILE": "compose.yaml", "APP_PORT": "3100", "E2E_BASE_URL": "http://localhost:3100" },
+      "needs": ["healthy"],
+      "report": { "format": "playwright", "args": ["--reporter=list,json"], "env": { "PLAYWRIGHT_JSON_OUTPUT_NAME": "{report}" }, "defaultRule": "e2e" }
+    },
+    {
+      "id": "down",
+      "title": "docker compose down -v",
+      "rules": [],
+      "command": ["docker", "compose", "down", "-v", "--remove-orphans"],
+      "env": { "COMPOSE_PROJECT_NAME": "__APP_NAME__-ci", "COMPOSE_FILE": "compose.yaml", "APP_PORT": "3100", "E2E_BASE_URL": "http://localhost:3100" },
+      "tools": ["docker"],
+      "always": true,
+      "report": { "format": "exit", "defaultRule": "e2e", "file": "compose.yaml", "message": "docker compose down failed" }
+    }
+  ],
+  "notBuilt": [
+    { "rule": "2", "spec": "011" },
+    { "rule": "3", "part": "graph half", "spec": "011" },
+    { "rule": "4", "part": "static guard", "spec": "005b" },
+    { "rule": "11", "spec": "005b" },
+    { "rule": "12", "spec": "010" },
+    { "rule": "locations", "spec": "005b" }
+  ],
+  "ruleInfo": {
+    "3": { "part": "type level" },
+    "4": { "part": "isolation test" },
+    "8": { "note": "known gaps (style objects, style sheets, more forms) are closed by spec 005b" }
+  }
+}

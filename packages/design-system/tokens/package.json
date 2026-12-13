@@ -1,0 +1,13 @@
+{
+  "name": "@joistkit/ds-tokens",
+  "version": "0.2.1",
+  "description": "Joistkit design-system starter: semantic tokens (constitution v1.2.0, UI constraints)",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./tokens.css": "./tokens.css"
+  },
+  "files": ["dist", "tokens.css"],
+  "scripts": { "build": "tsc -p tsconfig.build.json" }
+}

@@ -1,0 +1,2 @@
+T09 starts from the S2 reference itself: closing an auction always sets "Closed" (the original workflow).
+The change is benchmark/tasks/T09/reference.patch.

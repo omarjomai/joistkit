@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+# Supply-chain settings: registry packages only (plus the vendored design-system and primitives
+# files), no security downgrades.
+blockExoticSubdeps: true
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - typescript-eslint@8.75.0
+trustPolicy: no-downgrade
+# drizzle-kit's esbuild gets its platform binary from an optional dependency; its install script
+# only checks that binary, so it does not run. Testcontainers (tests on a real database) brings
+# cpu-features and ssh2, optional native add-ons for Docker over SSH (unused), and protobufjs, whose
+# script only prints a notice: they do not run either.
+allowBuilds:
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false

@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@joistkit/ds-components": ["../../../design-system/components/src/index.ts"],
+      "@joistkit/ds-patterns": ["../../../design-system/patterns/src/index.ts"],
+      "@joistkit/web-primitives": ["../../../web-primitives/src/index.ts"]
+    }
+  },
+  "include": ["*.fail.ts", "*.ok.ts", "shared.ts", "../../../web-primitives/src/index.ts"]
+}

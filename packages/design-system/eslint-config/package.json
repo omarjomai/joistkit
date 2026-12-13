@@ -1,0 +1,12 @@
+{
+  "name": "@joistkit/eslint-config-ds",
+  "version": "0.2.1",
+  "description": "Joistkit design-system starter: lint rules ds/no-hex-color, ds/no-arbitrary-value, ds/no-physical-direction",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
+  "files": ["index.js", "index.d.ts"],
+  "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" }
+}

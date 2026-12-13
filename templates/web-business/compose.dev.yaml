@@ -1,0 +1,6 @@
+# Local development only (`pnpm db:up`): publishes the database on 127.0.0.1, never on all
+# interfaces, so `pnpm dev` can reach it. CI and the container run never load this file (FR-011).
+services:
+  db:
+    ports:
+      - 127.0.0.1:${DEV_DB_PORT:-55432}:5432

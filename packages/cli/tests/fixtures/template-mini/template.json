@@ -1,0 +1,5 @@
+{
+  "version": "test",
+  "substitute": ["README.md", "nested/name.txt"],
+  "designSystem": "0.0.0"
+}

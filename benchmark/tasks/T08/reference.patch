@@ -1,0 +1,31 @@
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index fb3b286..a86fd9b 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -13,6 +13,12 @@ describe('permissions', () => {
+     expect(can('coordinator', 'activityLog.read')).toBe(false);
+     expect(can('owner', 'activityLog.read')).toBe(true);
+   });
++
++  it('reserves deleting volunteers to owners', () => {
++    expect(can('owner', 'volunteers.delete')).toBe(true);
++    expect(can('coordinator', 'volunteers.delete')).toBe(false);
++    expect(can('viewer', 'volunteers.delete')).toBe(false);
++  });
+ });
+ 
+ describe('schemas', () => {
+diff --git a/packages/contracts/src/permissions.ts b/packages/contracts/src/permissions.ts
+index f3eaa56..37cd490 100755
+--- a/packages/contracts/src/permissions.ts
++++ b/packages/contracts/src/permissions.ts
+@@ -7,7 +7,8 @@ const editors = ['owner', 'coordinator'] as const;
+ export const permissions = {
+   'volunteers.read': everyone,
+   'volunteers.write': editors,
+-  'volunteers.delete': editors,
++  /** Deleting a volunteer is reserved to the Owner; coordinators keep add and edit. */
++  'volunteers.delete': ['owner'],
+   'members.read': everyone,
+   'members.invite': ['owner'],
+   'activityLog.read': ['owner'],

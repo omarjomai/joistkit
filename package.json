@@ -1,0 +1,52 @@
+{
+  "name": "joistkit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Joistkit v1: the joist CLI, profile templates and the design-system starter packages (spec 003)",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "ds:release": "node scripts/ds-release.ts",
+    "template:lock": "node scripts/template-lock.ts",
+    "primitives:release": "node scripts/primitives-release.ts"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.2.0",
+    "@nestjs/core": "12.2.0",
+    "@nestjs/platform-express": "12.2.0",
+    "@tanstack/react-query": "5.104.5",
+    "@testcontainers/postgresql": "12.2.2",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.1",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "eslint": "10.16.0",
+    "express": "5.3.0",
+    "jsdom": "31.0.1",
+    "openapi-fetch": "0.17.0",
+    "openapi-typescript": "7.13.0",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "testcontainers": "12.2.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.0.3",
+    "yaml": "2.9.1",
+    "zod": "4.6.5"
+  }
+}

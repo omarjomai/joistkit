@@ -1,0 +1,145 @@
+{
+  "duplicates": [
+    {
+      "firstFile": {
+        "end": 12,
+        "endLoc": {
+          "column": 1,
+          "line": 12,
+          "position": 581
+        },
+        "name": "apps\\api\\src\\tasks\\server\\copy-a.ts",
+        "start": 1,
+        "startLoc": {
+          "column": 20,
+          "line": 1,
+          "position": 20
+        }
+      },
+      "format": "typescript",
+      "fragment": "export function sumA(v0a: number, v0b: number, v0c: number, v0d: number): number {\n  let total = 0;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  return total;\n}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 13,
+        "endLoc": {
+          "column": 1,
+          "line": 13,
+          "position": 606
+        },
+        "name": "apps\\web\\src\\copy-b.ts",
+        "start": 2,
+        "startLoc": {
+          "column": 20,
+          "line": 2,
+          "position": 45
+        }
+      },
+      "tokens": 189
+    },
+    {
+      "firstFile": {
+        "end": 9,
+        "endLoc": {
+          "column": 57,
+          "line": 9,
+          "position": 505
+        },
+        "name": "apps\\api\\src\\tasks\\server\\copy-a.ts",
+        "start": 2,
+        "startLoc": {
+          "column": 15,
+          "line": 2,
+          "position": 98
+        }
+      },
+      "format": "typescript",
+      "fragment": "  let total = 0;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;\n  total = total + v0a * 3 + v0b * 5 + v0c * 7 + v0d * 11;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 8,
+      "secondFile": {
+        "end": 10,
+        "endLoc": {
+          "column": 57,
+          "line": 10,
+          "position": 563
+        },
+        "name": "apps\\api\\src\\tasks\\server\\copy-a.ts",
+        "start": 3,
+        "startLoc": {
+          "column": 56,
+          "line": 3,
+          "position": 156
+        }
+      },
+      "tokens": 141
+    }
+  ],
+  "statistics": {
+    "detectionDate": "2026-12-10T07:51:22.308Z",
+    "formats": {
+      "css": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 6,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 116
+      },
+      "javascript": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 230,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 4,
+        "tokens": 1906
+      },
+      "tsx": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 184,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 3,
+        "tokens": 1608
+      },
+      "typescript": {
+        "clones": 2,
+        "duplicatedLines": 20,
+        "duplicatedTokens": 330,
+        "lines": 391,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 5.115089514066496,
+        "percentageTokens": 10.689990281827017,
+        "sources": 16,
+        "tokens": 3087
+      }
+    },
+    "total": {
+      "clones": 2,
+      "duplicatedLines": 20,
+      "duplicatedTokens": 330,
+      "lines": 811,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 2.466091245376079,
+      "percentageTokens": 4.912907548012506,
+      "sources": 24,
+      "tokens": 6717
+    }
+  }
+}

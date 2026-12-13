@@ -1,0 +1,17 @@
+{
+  "name": "@joistkit/checks",
+  "version": "0.1.0",
+  "description": "Joistkit architecture checks for apps: the arch lint rules (@joistkit/checks/eslint) and the joist-check programs (spec 005)",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./eslint": { "types": "./eslint/index.d.ts", "default": "./eslint/index.js" }
+  },
+  "bin": { "joist-check": "./bin/joist-check.mjs" },
+  "files": ["bin", "eslint", "lib"],
+  "peerDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "eslint": "^9.0.0 || ^10.0.0",
+    "jscpd": "5.4.3"
+  }
+}

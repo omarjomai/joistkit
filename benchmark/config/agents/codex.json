@@ -1,0 +1,19 @@
+{
+  "agent": "codex",
+  "user": "bench-codex",
+  "version": "0.80.0",
+  "model": "",
+  "command": "codex",
+  "versionArgs": ["--version"],
+  "launchArgs": ["exec", "--json", "--model", "{model}", "--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=true", "-C", "{workspace}", "{prompt}"],
+  "resumeArgs": ["exec", "--json", "--model", "{model}", "--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=true", "-C", "{workspace}", "resume", "{sessionId}", "{message}"],
+  "configHomeEnv": "CODEX_HOME",
+  "env": {},
+  "secretEnv": ["OPENAI_API_KEY", "CODEX_API_KEY"],
+  "settings": {
+    "mode": "exec (non-interactive), workspace-write sandbox with network access",
+    "configHome": "empty: no AGENTS.md, profiles, or MCP servers",
+    "transcript": "session rollout files from CODEX_HOME/sessions are copied into evidence",
+    "note": "model must be pinned by the operator before the smoke run; flags confirmed in T021"
+  }
+}

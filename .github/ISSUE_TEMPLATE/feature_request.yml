@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a feature or a change to Joistkit.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or impossible today, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your proposal
+      description: What should Joistkit do? Larger features become a spec (see docs/spec-driven-flow.md).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI (joist new, joist verify)
+        - Primitives
+        - Web primitives
+        - Design system
+        - Architecture checks
+        - Template
+        - Documentation
+        - Other

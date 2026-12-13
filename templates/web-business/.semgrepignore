@@ -1,0 +1,11 @@
+# Paths the security scan skips. This file is check configuration: review sees every change.
+# Only this file at the app root is read; a scan-ignore file in a subfolder fails the silencing check.
+node_modules/
+dist/
+# The vendored packages at the app root only: a module folder named vendor is app code.
+/vendor/
+.joist/
+playwright-report/
+test-results/
+config/semgrep-rules.yml
+pnpm-lock.yaml

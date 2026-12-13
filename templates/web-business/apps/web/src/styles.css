@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@joistkit/ds-tokens/tokens.css";
+
+/* Tailwind does not scan node_modules: list the design-system packages whose classes the app uses. */
+@source "../node_modules/@joistkit/ds-components/dist";
+@source "../node_modules/@joistkit/ds-patterns/dist";

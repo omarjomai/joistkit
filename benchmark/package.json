@@ -1,0 +1,27 @@
+{
+  "name": "codebase-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Codebase v1 benchmark kit (spec 002): frozen tasks, measurement harness, baseline results",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.8.1",
+  "scripts": {
+    "bench": "node harness/src/cli.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.19.1",
+    "jscpd": "5.4.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.3"
+  }
+}

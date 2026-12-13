@@ -1,0 +1,27 @@
+{
+  "description": "Paths excluded from changed-line counts, attribution, rework and duplication (research R5, R10)",
+  "patterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.turbo/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/pnpm-lock.yaml",
+    "**/package-lock.json",
+    "**/yarn.lock",
+    "**/*.min.js",
+    "**/*.map",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.gif",
+    "**/*.ico",
+    "**/*.svg",
+    "**/*.woff",
+    "**/*.woff2",
+    "TASK.md",
+    "STACK.md"
+  ]
+}

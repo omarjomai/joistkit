@@ -1,0 +1,2115 @@
+diff --git a/README.md b/README.md
+index f766c42..a0c301d 100755
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Association back office
+ 
+-Volunteers, activities and team members of a non-profit association. Each association signs up
++Volunteers and team members of a non-profit association. Each association signs up
+ for its own private space; its owner invites colleagues as coordinators or viewers.
+ 
+ ## Run
+diff --git a/apps/server/drizzle/0000_little_microchip.sql b/apps/server/drizzle/0000_useful_speedball.sql
+similarity index 72%
+rename from apps/server/drizzle/0000_little_microchip.sql
+rename to apps/server/drizzle/0000_useful_speedball.sql
+index fd34943..df42ab7 100755
+--- a/apps/server/drizzle/0000_little_microchip.sql
++++ b/apps/server/drizzle/0000_useful_speedball.sql
+@@ -1,22 +1,3 @@
+-CREATE TABLE "activities" (
+-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+-	"organization_id" uuid NOT NULL,
+-	"title" text NOT NULL,
+-	"date" date NOT NULL,
+-	"location" text NOT NULL,
+-	"capacity" integer NOT NULL,
+-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+-	CONSTRAINT "activities_capacity_check" CHECK ("activities"."capacity" > 0)
+-);
+---> statement-breakpoint
+-CREATE TABLE "activity_volunteers" (
+-	"activity_id" uuid NOT NULL,
+-	"volunteer_id" uuid NOT NULL,
+-	"assigned_at" timestamp with time zone DEFAULT now() NOT NULL,
+-	CONSTRAINT "activity_volunteers_activity_id_volunteer_id_pk" PRIMARY KEY("activity_id","volunteer_id")
+-);
+---> statement-breakpoint
+ CREATE TABLE "invitations" (
+ 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+ 	"organization_id" uuid NOT NULL,
+@@ -82,16 +63,12 @@ CREATE TABLE "volunteers" (
+ 	CONSTRAINT "volunteers_status_check" CHECK ("volunteers"."status" in ('active', 'inactive'))
+ );
+ --> statement-breakpoint
+-ALTER TABLE "activities" ADD CONSTRAINT "activities_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-ALTER TABLE "activity_volunteers" ADD CONSTRAINT "activity_volunteers_activity_id_activities_id_fk" FOREIGN KEY ("activity_id") REFERENCES "public"."activities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-ALTER TABLE "activity_volunteers" ADD CONSTRAINT "activity_volunteers_volunteer_id_volunteers_id_fk" FOREIGN KEY ("volunteer_id") REFERENCES "public"."volunteers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "invitations" ADD CONSTRAINT "invitations_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "invitations" ADD CONSTRAINT "invitations_invited_by_id_users_id_fk" FOREIGN KEY ("invited_by_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "volunteer_log" ADD CONSTRAINT "volunteer_log_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "volunteers" ADD CONSTRAINT "volunteers_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-CREATE INDEX "activities_organization_idx" ON "activities" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "invitations_organization_idx" ON "invitations" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "users_organization_idx" ON "users" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "volunteer_log_organization_at_idx" ON "volunteer_log" USING btree ("organization_id","at");--> statement-breakpoint
+diff --git a/apps/server/drizzle/meta/0000_snapshot.json b/apps/server/drizzle/meta/0000_snapshot.json
+index b0bc06b..761d6ea 100755
+--- a/apps/server/drizzle/meta/0000_snapshot.json
++++ b/apps/server/drizzle/meta/0000_snapshot.json
+@@ -1,175 +1,9 @@
+ {
+-  "id": "a7afb172-0ea6-484d-9588-70efa359c727",
++  "id": "431cde4e-c1e5-43c5-afed-37a7d8037a71",
+   "prevId": "00000000-0000-0000-0000-000000000000",
+   "version": "7",
+   "dialect": "postgresql",
+   "tables": {
+-    "public.activities": {
+-      "name": "activities",
+-      "schema": "",
+-      "columns": {
+-        "id": {
+-          "name": "id",
+-          "type": "uuid",
+-          "primaryKey": true,
+-          "notNull": true,
+-          "default": "gen_random_uuid()"
+-        },
+-        "organization_id": {
+-          "name": "organization_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "title": {
+-          "name": "title",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "date": {
+-          "name": "date",
+-          "type": "date",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "location": {
+-          "name": "location",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "capacity": {
+-          "name": "capacity",
+-          "type": "integer",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "created_at": {
+-          "name": "created_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "now()"
+-        },
+-        "updated_at": {
+-          "name": "updated_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "now()"
+-        }
+-      },
+-      "indexes": {
+-        "activities_organization_idx": {
+-          "name": "activities_organization_idx",
+-          "columns": [
+-            {
+-              "expression": "organization_id",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            }
+-          ],
+-          "isUnique": false,
+-          "concurrently": false,
+-          "method": "btree",
+-          "with": {}
+-        }
+-      },
+-      "foreignKeys": {
+-        "activities_organization_id_organizations_id_fk": {
+-          "name": "activities_organization_id_organizations_id_fk",
+-          "tableFrom": "activities",
+-          "tableTo": "organizations",
+-          "columnsFrom": [
+-            "organization_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        }
+-      },
+-      "compositePrimaryKeys": {},
+-      "uniqueConstraints": {},
+-      "policies": {},
+-      "checkConstraints": {
+-        "activities_capacity_check": {
+-          "name": "activities_capacity_check",
+-          "value": "\"activities\".\"capacity\" > 0"
+-        }
+-      },
+-      "isRLSEnabled": false
+-    },
+-    "public.activity_volunteers": {
+-      "name": "activity_volunteers",
+-      "schema": "",
+-      "columns": {
+-        "activity_id": {
+-          "name": "activity_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "volunteer_id": {
+-          "name": "volunteer_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "assigned_at": {
+-          "name": "assigned_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "now()"
+-        }
+-      },
+-      "indexes": {},
+-      "foreignKeys": {
+-        "activity_volunteers_activity_id_activities_id_fk": {
+-          "name": "activity_volunteers_activity_id_activities_id_fk",
+-          "tableFrom": "activity_volunteers",
+-          "tableTo": "activities",
+-          "columnsFrom": [
+-            "activity_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        },
+-        "activity_volunteers_volunteer_id_volunteers_id_fk": {
+-          "name": "activity_volunteers_volunteer_id_volunteers_id_fk",
+-          "tableFrom": "activity_volunteers",
+-          "tableTo": "volunteers",
+-          "columnsFrom": [
+-            "volunteer_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        }
+-      },
+-      "compositePrimaryKeys": {
+-        "activity_volunteers_activity_id_volunteer_id_pk": {
+-          "name": "activity_volunteers_activity_id_volunteer_id_pk",
+-          "columns": [
+-            "activity_id",
+-            "volunteer_id"
+-          ]
+-        }
+-      },
+-      "uniqueConstraints": {},
+-      "policies": {},
+-      "checkConstraints": {},
+-      "isRLSEnabled": false
+-    },
+     "public.invitations": {
+       "name": "invitations",
+       "schema": "",
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index 06a0628..7b412ea 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -5,8 +5,8 @@
+     {
+       "idx": 0,
+       "version": "7",
+-      "when": 1792434793448,
+-      "tag": "0000_little_microchip",
++      "when": 1796718505280,
++      "tag": "0000_useful_speedball",
+       "breakpoints": true
+     }
+   ]
+diff --git a/apps/server/src/activities/activities.controller.ts b/apps/server/src/activities/activities.controller.ts
+deleted file mode 100755
+index 271ddf5..0000000
+--- a/apps/server/src/activities/activities.controller.ts
++++ /dev/null
+@@ -1,46 +0,0 @@
+-import { api, type ActivityDetail, type ActivityInput, type ActivityList, type AssignInput } from '@app/contracts';
+-import { Body, Controller, Param } from '@nestjs/common';
+-import { CurrentAuth, type AuthContext } from '../common/auth.js';
+-import { Op } from '../common/operation.js';
+-import { IdPipe, ZodPipe } from '../common/validation.js';
+-import { ActivitiesService } from './activities.service.js';
+-
+-@Controller()
+-export class ActivitiesController {
+-  constructor(private readonly activities: ActivitiesService) {}
+-
+-  @Op('listActivities')
+-  async list(@CurrentAuth() auth: AuthContext): Promise<ActivityList> {
+-    return { items: await this.activities.list(auth) };
+-  }
+-
+-  @Op('createActivity')
+-  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(api.createActivity.body)) input: ActivityInput): Promise<ActivityDetail> {
+-    return this.activities.create(auth, input);
+-  }
+-
+-  @Op('getActivity')
+-  get(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string): Promise<ActivityDetail> {
+-    return this.activities.get(auth, id);
+-  }
+-
+-  @Op('updateActivity')
+-  update(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Body(new ZodPipe(api.updateActivity.body)) input: ActivityInput): Promise<ActivityDetail> {
+-    return this.activities.update(auth, id, input);
+-  }
+-
+-  @Op('deleteActivity')
+-  remove(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string): Promise<void> {
+-    return this.activities.remove(auth, id);
+-  }
+-
+-  @Op('assignVolunteer')
+-  assign(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Body(new ZodPipe(api.assignVolunteer.body)) input: AssignInput): Promise<ActivityDetail> {
+-    return this.activities.assign(auth, id, input.volunteerId);
+-  }
+-
+-  @Op('unassignVolunteer')
+-  unassign(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Param('volunteerId', IdPipe) volunteerId: string): Promise<void> {
+-    return this.activities.unassign(auth, id, volunteerId);
+-  }
+-}
+diff --git a/apps/server/src/activities/activities.service.ts b/apps/server/src/activities/activities.service.ts
+deleted file mode 100755
+index cb90298..0000000
+--- a/apps/server/src/activities/activities.service.ts
++++ /dev/null
+@@ -1,139 +0,0 @@
+-import type { ActivityDetail, ActivityInput, ActivitySummary } from '@app/contracts';
+-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+-import { and, asc, count, eq, notInArray } from 'drizzle-orm';
+-import type { AuthContext } from '../common/auth.js';
+-import { InjectDb, type Database, type Tx } from '../db/database.js';
+-import { activities, activityVolunteers, volunteers } from '../db/schema.js';
+-import { assignmentProblem, isFull } from './assignment.js';
+-
+-type Row = typeof activities.$inferSelect;
+-
+-const toSummary = (row: Row, assignedCount: number): ActivitySummary => ({
+-  id: row.id,
+-  title: row.title,
+-  date: row.date,
+-  location: row.location,
+-  capacity: row.capacity,
+-  assignedCount,
+-  full: isFull(row.capacity, assignedCount),
+-});
+-
+-@Injectable()
+-export class ActivitiesService {
+-  constructor(@InjectDb() private readonly db: Database) {}
+-
+-  async list(auth: AuthContext): Promise<ActivitySummary[]> {
+-    const rows = await this.db
+-      .select({ activity: activities, assigned: count(activityVolunteers.volunteerId) })
+-      .from(activities)
+-      .leftJoin(activityVolunteers, eq(activityVolunteers.activityId, activities.id))
+-      .where(eq(activities.organizationId, auth.organizationId))
+-      .groupBy(activities.id)
+-      .orderBy(asc(activities.date), asc(activities.title));
+-    return rows.map((r) => toSummary(r.activity, r.assigned));
+-  }
+-
+-  async get(auth: AuthContext, id: string): Promise<ActivityDetail> {
+-    return this.detail(this.db, await this.find(this.db, auth, id));
+-  }
+-
+-  async create(auth: AuthContext, input: ActivityInput): Promise<ActivityDetail> {
+-    const [row] = await this.db.insert(activities).values({ ...input, organizationId: auth.organizationId }).returning();
+-    return this.detail(this.db, row!);
+-  }
+-
+-  async update(auth: AuthContext, id: string, input: ActivityInput): Promise<ActivityDetail> {
+-    return this.db.transaction(async (tx) => {
+-      await this.find(tx, auth, id, true);
+-      const assigned = await this.assignedCount(tx, id);
+-      if (input.capacity < assigned) throw new ConflictException(`Capacity cannot be below the ${assigned} assigned volunteers`);
+-      const [row] = await tx
+-        .update(activities)
+-        .set({ ...input, updatedAt: new Date() })
+-        .where(and(eq(activities.id, id), eq(activities.organizationId, auth.organizationId)))
+-        .returning();
+-      return this.detail(tx, row!);
+-    });
+-  }
+-
+-  async remove(auth: AuthContext, id: string): Promise<void> {
+-    await this.find(this.db, auth, id);
+-    await this.db.delete(activities).where(and(eq(activities.id, id), eq(activities.organizationId, auth.organizationId)));
+-  }
+-
+-  async assign(auth: AuthContext, id: string, volunteerId: string): Promise<ActivityDetail> {
+-    return this.db.transaction(async (tx) => {
+-      // Locking the activity row serializes assignments, so capacity cannot be exceeded.
+-      const activity = await this.find(tx, auth, id, true);
+-      const [volunteer] = await tx
+-        .select({ status: volunteers.status })
+-        .from(volunteers)
+-        .where(and(eq(volunteers.id, volunteerId), eq(volunteers.organizationId, auth.organizationId)))
+-        .limit(1);
+-      if (!volunteer) throw new NotFoundException('Not found');
+-      const [existing] = await tx
+-        .select({ id: activityVolunteers.volunteerId })
+-        .from(activityVolunteers)
+-        .where(and(eq(activityVolunteers.activityId, id), eq(activityVolunteers.volunteerId, volunteerId)))
+-        .limit(1);
+-      const problem = assignmentProblem({
+-        capacity: activity.capacity,
+-        assignedCount: await this.assignedCount(tx, id),
+-        volunteerStatus: volunteer.status,
+-        alreadyAssigned: Boolean(existing),
+-      });
+-      if (problem) throw new ConflictException(problem);
+-      await tx.insert(activityVolunteers).values({ activityId: id, volunteerId });
+-      return this.detail(tx, activity);
+-    });
+-  }
+-
+-  async unassign(auth: AuthContext, id: string, volunteerId: string): Promise<void> {
+-    await this.find(this.db, auth, id);
+-    const removed = await this.db
+-      .delete(activityVolunteers)
+-      .where(and(eq(activityVolunteers.activityId, id), eq(activityVolunteers.volunteerId, volunteerId)))
+-      .returning({ id: activityVolunteers.volunteerId });
+-    if (!removed.length) throw new NotFoundException('Not found');
+-  }
+-
+-  private async find(db: Database | Tx, auth: AuthContext, id: string, lock = false): Promise<Row> {
+-    const query = db
+-      .select()
+-      .from(activities)
+-      .where(and(eq(activities.id, id), eq(activities.organizationId, auth.organizationId)))
+-      .limit(1);
+-    const [row] = lock ? await query.for('update') : await query;
+-    if (!row) throw new NotFoundException('Not found');
+-    return row;
+-  }
+-
+-  private async assignedCount(db: Database | Tx, id: string): Promise<number> {
+-    const [row] = await db.select({ n: count() }).from(activityVolunteers).where(eq(activityVolunteers.activityId, id));
+-    return row?.n ?? 0;
+-  }
+-
+-  private async detail(db: Database | Tx, row: Row): Promise<ActivityDetail> {
+-    const assigned = await db
+-      .select({ id: volunteers.id, fullName: volunteers.fullName })
+-      .from(activityVolunteers)
+-      .innerJoin(volunteers, eq(volunteers.id, activityVolunteers.volunteerId))
+-      .where(eq(activityVolunteers.activityId, row.id))
+-      .orderBy(asc(volunteers.fullName));
+-    const full = isFull(row.capacity, assigned.length);
+-    const assignable = full
+-      ? []
+-      : await db
+-          .select({ id: volunteers.id, fullName: volunteers.fullName })
+-          .from(volunteers)
+-          .where(
+-            and(
+-              eq(volunteers.organizationId, row.organizationId),
+-              eq(volunteers.status, 'active'),
+-              assigned.length ? notInArray(volunteers.id, assigned.map((a) => a.id)) : undefined,
+-            ),
+-          )
+-          .orderBy(asc(volunteers.fullName));
+-    return { ...toSummary(row, assigned.length), assigned, assignable };
+-  }
+-}
+diff --git a/apps/server/src/activities/assignment.test.ts b/apps/server/src/activities/assignment.test.ts
+deleted file mode 100755
+index df4d473..0000000
+--- a/apps/server/src/activities/assignment.test.ts
++++ /dev/null
+@@ -1,21 +0,0 @@
+-import { describe, expect, it } from 'vitest';
+-import { assignmentProblem, isFull } from './assignment.js';
+-
+-const ok = { capacity: 2, assignedCount: 1, volunteerStatus: 'active' as const, alreadyAssigned: false };
+-
+-describe('assignmentProblem', () => {
+-  it('allows an active volunteer while places remain', () => {
+-    expect(assignmentProblem(ok)).toBeNull();
+-  });
+-
+-  it('refuses a full activity, an inactive volunteer and a second assignment', () => {
+-    expect(assignmentProblem({ ...ok, assignedCount: 2 })).toBe('This activity is full');
+-    expect(assignmentProblem({ ...ok, volunteerStatus: 'inactive' })).toBe('Inactive volunteers cannot be assigned');
+-    expect(assignmentProblem({ ...ok, alreadyAssigned: true })).toBe('This volunteer is already assigned');
+-  });
+-
+-  it('marks an activity full when every place is taken', () => {
+-    expect(isFull(2, 2)).toBe(true);
+-    expect(isFull(2, 1)).toBe(false);
+-  });
+-});
+diff --git a/apps/server/src/activities/assignment.ts b/apps/server/src/activities/assignment.ts
+deleted file mode 100755
+index c4ca5e2..0000000
+--- a/apps/server/src/activities/assignment.ts
++++ /dev/null
+@@ -1,19 +0,0 @@
+-// When a volunteer may be assigned to an activity.
+-import type { VolunteerStatus } from '@app/contracts';
+-
+-export interface AssignmentCheck {
+-  capacity: number;
+-  assignedCount: number;
+-  volunteerStatus: VolunteerStatus;
+-  alreadyAssigned: boolean;
+-}
+-
+-/** Null when the assignment is allowed, otherwise the reason shown to the user. */
+-export function assignmentProblem(c: AssignmentCheck): string | null {
+-  if (c.alreadyAssigned) return 'This volunteer is already assigned';
+-  if (c.volunteerStatus !== 'active') return 'Inactive volunteers cannot be assigned';
+-  if (c.assignedCount >= c.capacity) return 'This activity is full';
+-  return null;
+-}
+-
+-export const isFull = (capacity: number, assignedCount: number): boolean => assignedCount >= capacity;
+diff --git a/apps/server/src/app.module.ts b/apps/server/src/app.module.ts
+index c7808a3..90219e2 100755
+--- a/apps/server/src/app.module.ts
++++ b/apps/server/src/app.module.ts
+@@ -1,7 +1,5 @@
+ import { Module, type DynamicModule } from '@nestjs/common';
+ import { APP_GUARD } from '@nestjs/core';
+-import { ActivitiesController } from './activities/activities.controller.js';
+-import { ActivitiesService } from './activities/activities.service.js';
+ import { ActivityLogController } from './activity-log/activity-log.controller.js';
+ import { AuthController } from './auth/auth.controller.js';
+ import { AuthService } from './auth/auth.service.js';
+@@ -20,7 +18,7 @@ export class AppModule {
+   static forRoot(config: Config, db: Database): DynamicModule {
+     return {
+       module: AppModule,
+-      controllers: [HealthController, AuthController, VolunteersController, MembersController, ActivityLogController, ActivitiesController],
++      controllers: [HealthController, AuthController, VolunteersController, MembersController, ActivityLogController],
+       providers: [
+         { provide: CONFIG, useValue: config },
+         { provide: DATABASE, useValue: db },
+@@ -29,7 +27,6 @@ export class AppModule {
+         AuthService,
+         VolunteersService,
+         MembersService,
+-        ActivitiesService,
+       ],
+     };
+   }
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index 70aa705..a404eee 100755
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -2,7 +2,7 @@
+ // its own rows. Invariants that matter are constraints here too, not only checks in code.
+ import type { FieldChange } from '@app/contracts';
+ import { sql } from 'drizzle-orm';
+-import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
++import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+ 
+ const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
+ 
+@@ -87,28 +87,3 @@ export const volunteerLog = pgTable(
+   },
+   (t) => [index('volunteer_log_organization_at_idx').on(t.organizationId, t.at)],
+ );
+-
+-export const activities = pgTable(
+-  'activities',
+-  {
+-    id: uuid('id').primaryKey().defaultRandom(),
+-    organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+-    title: text('title').notNull(),
+-    date: date('date', { mode: 'string' }).notNull(),
+-    location: text('location').notNull(),
+-    capacity: integer('capacity').notNull(),
+-    createdAt: createdAt(),
+-    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+-  },
+-  (t) => [index('activities_organization_idx').on(t.organizationId), check('activities_capacity_check', sql`${t.capacity} > 0`)],
+-);
+-
+-export const activityVolunteers = pgTable(
+-  'activity_volunteers',
+-  {
+-    activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
+-    volunteerId: uuid('volunteer_id').notNull().references(() => volunteers.id, { onDelete: 'cascade' }),
+-    assignedAt: timestamp('assigned_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+-  },
+-  (t) => [primaryKey({ columns: [t.activityId, t.volunteerId] })],
+-);
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index b4f3025..0add35d 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -1421,719 +1421,6 @@
+           }
+         }
+       }
+-    },
+-    "/api/activities": {
+-      "get": {
+-        "operationId": "listActivities",
+-        "summary": "List activities",
+-        "responses": {
+-          "200": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "items": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "title": {
+-                            "type": "string"
+-                          },
+-                          "date": {
+-                            "type": "string"
+-                          },
+-                          "location": {
+-                            "type": "string"
+-                          },
+-                          "capacity": {
+-                            "type": "integer",
+-                            "minimum": -9007199254740991,
+-                            "maximum": 9007199254740991
+-                          },
+-                          "assignedCount": {
+-                            "type": "integer",
+-                            "minimum": -9007199254740991,
+-                            "maximum": 9007199254740991
+-                          },
+-                          "full": {
+-                            "type": "boolean"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "title",
+-                          "date",
+-                          "location",
+-                          "capacity",
+-                          "assignedCount",
+-                          "full"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "items"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      },
+-      "post": {
+-        "operationId": "createActivity",
+-        "summary": "Add an activity",
+-        "requestBody": {
+-          "required": true,
+-          "content": {
+-            "application/json": {
+-              "schema": {
+-                "type": "object",
+-                "properties": {
+-                  "title": {
+-                    "type": "string",
+-                    "minLength": 1,
+-                    "maxLength": 120
+-                  },
+-                  "date": {
+-                    "type": "string",
+-                    "format": "date",
+-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+-                  },
+-                  "location": {
+-                    "type": "string",
+-                    "minLength": 1,
+-                    "maxLength": 200
+-                  },
+-                  "capacity": {
+-                    "type": "integer",
+-                    "minimum": 1,
+-                    "maximum": 1000
+-                  }
+-                },
+-                "required": [
+-                  "title",
+-                  "date",
+-                  "location",
+-                  "capacity"
+-                ]
+-              }
+-            }
+-          }
+-        },
+-        "responses": {
+-          "201": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "id": {
+-                      "type": "string",
+-                      "format": "uuid",
+-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                    },
+-                    "title": {
+-                      "type": "string"
+-                    },
+-                    "date": {
+-                      "type": "string"
+-                    },
+-                    "location": {
+-                      "type": "string"
+-                    },
+-                    "capacity": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "assignedCount": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "full": {
+-                      "type": "boolean"
+-                    },
+-                    "assigned": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    },
+-                    "assignable": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "id",
+-                    "title",
+-                    "date",
+-                    "location",
+-                    "capacity",
+-                    "assignedCount",
+-                    "full",
+-                    "assigned",
+-                    "assignable"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/activities/{id}": {
+-      "get": {
+-        "operationId": "getActivity",
+-        "summary": "Get an activity with its volunteers",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "200": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "id": {
+-                      "type": "string",
+-                      "format": "uuid",
+-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                    },
+-                    "title": {
+-                      "type": "string"
+-                    },
+-                    "date": {
+-                      "type": "string"
+-                    },
+-                    "location": {
+-                      "type": "string"
+-                    },
+-                    "capacity": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "assignedCount": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "full": {
+-                      "type": "boolean"
+-                    },
+-                    "assigned": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    },
+-                    "assignable": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "id",
+-                    "title",
+-                    "date",
+-                    "location",
+-                    "capacity",
+-                    "assignedCount",
+-                    "full",
+-                    "assigned",
+-                    "assignable"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      },
+-      "patch": {
+-        "operationId": "updateActivity",
+-        "summary": "Edit an activity",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "requestBody": {
+-          "required": true,
+-          "content": {
+-            "application/json": {
+-              "schema": {
+-                "type": "object",
+-                "properties": {
+-                  "title": {
+-                    "type": "string",
+-                    "minLength": 1,
+-                    "maxLength": 120
+-                  },
+-                  "date": {
+-                    "type": "string",
+-                    "format": "date",
+-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+-                  },
+-                  "location": {
+-                    "type": "string",
+-                    "minLength": 1,
+-                    "maxLength": 200
+-                  },
+-                  "capacity": {
+-                    "type": "integer",
+-                    "minimum": 1,
+-                    "maximum": 1000
+-                  }
+-                },
+-                "required": [
+-                  "title",
+-                  "date",
+-                  "location",
+-                  "capacity"
+-                ]
+-              }
+-            }
+-          }
+-        },
+-        "responses": {
+-          "200": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "id": {
+-                      "type": "string",
+-                      "format": "uuid",
+-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                    },
+-                    "title": {
+-                      "type": "string"
+-                    },
+-                    "date": {
+-                      "type": "string"
+-                    },
+-                    "location": {
+-                      "type": "string"
+-                    },
+-                    "capacity": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "assignedCount": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "full": {
+-                      "type": "boolean"
+-                    },
+-                    "assigned": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    },
+-                    "assignable": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "id",
+-                    "title",
+-                    "date",
+-                    "location",
+-                    "capacity",
+-                    "assignedCount",
+-                    "full",
+-                    "assigned",
+-                    "assignable"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      },
+-      "delete": {
+-        "operationId": "deleteActivity",
+-        "summary": "Delete an activity",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "204": {
+-            "description": "No content"
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/activities/{id}/volunteers": {
+-      "post": {
+-        "operationId": "assignVolunteer",
+-        "summary": "Assign a volunteer",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "requestBody": {
+-          "required": true,
+-          "content": {
+-            "application/json": {
+-              "schema": {
+-                "type": "object",
+-                "properties": {
+-                  "volunteerId": {
+-                    "type": "string",
+-                    "format": "uuid",
+-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                  }
+-                },
+-                "required": [
+-                  "volunteerId"
+-                ]
+-              }
+-            }
+-          }
+-        },
+-        "responses": {
+-          "201": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "id": {
+-                      "type": "string",
+-                      "format": "uuid",
+-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                    },
+-                    "title": {
+-                      "type": "string"
+-                    },
+-                    "date": {
+-                      "type": "string"
+-                    },
+-                    "location": {
+-                      "type": "string"
+-                    },
+-                    "capacity": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "assignedCount": {
+-                      "type": "integer",
+-                      "minimum": -9007199254740991,
+-                      "maximum": 9007199254740991
+-                    },
+-                    "full": {
+-                      "type": "boolean"
+-                    },
+-                    "assigned": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    },
+-                    "assignable": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "fullName": {
+-                            "type": "string"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "fullName"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "id",
+-                    "title",
+-                    "date",
+-                    "location",
+-                    "capacity",
+-                    "assignedCount",
+-                    "full",
+-                    "assigned",
+-                    "assignable"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/activities/{id}/volunteers/{volunteerId}": {
+-      "delete": {
+-        "operationId": "unassignVolunteer",
+-        "summary": "Remove an assigned volunteer",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          },
+-          {
+-            "name": "volunteerId",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "204": {
+-            "description": "No content"
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+     }
+   }
+ }
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 615fe5f..b3e285c 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -211,77 +211,6 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
+-    "/api/activities": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        /** List activities */
+-        get: operations["listActivities"];
+-        put?: never;
+-        /** Add an activity */
+-        post: operations["createActivity"];
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+-    "/api/activities/{id}": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        /** Get an activity with its volunteers */
+-        get: operations["getActivity"];
+-        put?: never;
+-        post?: never;
+-        /** Delete an activity */
+-        delete: operations["deleteActivity"];
+-        options?: never;
+-        head?: never;
+-        /** Edit an activity */
+-        patch: operations["updateActivity"];
+-        trace?: never;
+-    };
+-    "/api/activities/{id}/volunteers": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        get?: never;
+-        put?: never;
+-        /** Assign a volunteer */
+-        post: operations["assignVolunteer"];
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+-    "/api/activities/{id}/volunteers/{volunteerId}": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        get?: never;
+-        put?: never;
+-        post?: never;
+-        /** Remove an assigned volunteer */
+-        delete: operations["unassignVolunteer"];
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+ }
+ export type webhooks = Record<string, never>;
+ export interface components {
+@@ -961,328 +890,4 @@ export interface operations {
+             };
+         };
+     };
+-    listActivities: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description OK */
+-            200: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        items: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            title: string;
+-                            date: string;
+-                            location: string;
+-                            capacity: number;
+-                            assignedCount: number;
+-                            full: boolean;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    createActivity: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        requestBody: {
+-            content: {
+-                "application/json": {
+-                    title: string;
+-                    /** Format: date */
+-                    date: string;
+-                    location: string;
+-                    capacity: number;
+-                };
+-            };
+-        };
+-        responses: {
+-            /** @description OK */
+-            201: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** Format: uuid */
+-                        id: string;
+-                        title: string;
+-                        date: string;
+-                        location: string;
+-                        capacity: number;
+-                        assignedCount: number;
+-                        full: boolean;
+-                        assigned: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                        assignable: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    getActivity: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description OK */
+-            200: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** Format: uuid */
+-                        id: string;
+-                        title: string;
+-                        date: string;
+-                        location: string;
+-                        capacity: number;
+-                        assignedCount: number;
+-                        full: boolean;
+-                        assigned: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                        assignable: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    deleteActivity: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description No content */
+-            204: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content?: never;
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    updateActivity: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody: {
+-            content: {
+-                "application/json": {
+-                    title: string;
+-                    /** Format: date */
+-                    date: string;
+-                    location: string;
+-                    capacity: number;
+-                };
+-            };
+-        };
+-        responses: {
+-            /** @description OK */
+-            200: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** Format: uuid */
+-                        id: string;
+-                        title: string;
+-                        date: string;
+-                        location: string;
+-                        capacity: number;
+-                        assignedCount: number;
+-                        full: boolean;
+-                        assigned: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                        assignable: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    assignVolunteer: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody: {
+-            content: {
+-                "application/json": {
+-                    /** Format: uuid */
+-                    volunteerId: string;
+-                };
+-            };
+-        };
+-        responses: {
+-            /** @description OK */
+-            201: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** Format: uuid */
+-                        id: string;
+-                        title: string;
+-                        date: string;
+-                        location: string;
+-                        capacity: number;
+-                        assignedCount: number;
+-                        full: boolean;
+-                        assigned: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                        assignable: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            fullName: string;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    unassignVolunteer: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-                volunteerId: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description No content */
+-            204: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content?: never;
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+ }
+diff --git a/apps/web/src/components/Layout.tsx b/apps/web/src/components/Layout.tsx
+index 3353645..6389059 100755
+--- a/apps/web/src/components/Layout.tsx
++++ b/apps/web/src/components/Layout.tsx
+@@ -28,9 +28,6 @@ export function Layout() {
+             <NavLink to="/volunteers" className={linkClass}>
+               Volunteers
+             </NavLink>
+-            <NavLink to="/activities" className={linkClass}>
+-              Activities
+-            </NavLink>
+             <NavLink to="/members" className={linkClass}>
+               Members
+             </NavLink>
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 593ec18..d66fe0c 100755
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -5,7 +5,6 @@ import { BrowserRouter, Route, Routes } from 'react-router';
+ import { Layout } from './components/Layout';
+ import { NotFound } from './components/ui';
+ import { AcceptInvitation, Landing, SignIn, SignUp } from './pages/account';
+-import { ActivityDetail, ActivityFormPage, ActivityList } from './pages/activities';
+ import { ActivityLogPage } from './pages/activity-log';
+ import { InviteMember, Members } from './pages/members';
+ import { VolunteerDetail, VolunteerForm, VolunteerList } from './pages/volunteers';
+@@ -32,10 +31,6 @@ function App() {
+         <Route path="/volunteers/new" element={<RequirePermission permission="volunteers.write"><VolunteerForm mode="create" /></RequirePermission>} />
+         <Route path="/volunteers/:id" element={<VolunteerDetail />} />
+         <Route path="/volunteers/:id/edit" element={<RequirePermission permission="volunteers.write"><VolunteerForm mode="edit" /></RequirePermission>} />
+-        <Route path="/activities" element={<ActivityList />} />
+-        <Route path="/activities/new" element={<RequirePermission permission="activities.write"><ActivityFormPage mode="create" /></RequirePermission>} />
+-        <Route path="/activities/:id" element={<ActivityDetail />} />
+-        <Route path="/activities/:id/edit" element={<RequirePermission permission="activities.write"><ActivityFormPage mode="edit" /></RequirePermission>} />
+         <Route path="/members" element={<Members />} />
+         <Route path="/members/invite" element={<RequirePermission permission="members.invite"><InviteMember /></RequirePermission>} />
+         <Route path="/activity" element={<RequirePermission permission="activityLog.read"><ActivityLogPage /></RequirePermission>} />
+diff --git a/apps/web/src/pages/account.tsx b/apps/web/src/pages/account.tsx
+index f70362e..20979f6 100755
+--- a/apps/web/src/pages/account.tsx
++++ b/apps/web/src/pages/account.tsx
+@@ -22,7 +22,7 @@ export function Landing() {
+   return (
+     <Centered>
+       <h1 className="text-2xl font-semibold">Association back office</h1>
+-      <p className="mt-2 text-slate-600">Keep your volunteers, activities and team in one place.</p>
++      <p className="mt-2 text-slate-600">Keep your volunteers and team in one place.</p>
+       <div className="mt-6 flex gap-3">
+         <Link to="/signup" className="btn">
+           Sign up
+diff --git a/apps/web/src/pages/activities.tsx b/apps/web/src/pages/activities.tsx
+deleted file mode 100755
+index bc2483a..0000000
+--- a/apps/web/src/pages/activities.tsx
++++ /dev/null
+@@ -1,245 +0,0 @@
+-import { ActivityInput, type ActivityDetail as Activity } from '@app/contracts';
+-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+-import { useState } from 'react';
+-import { Link, useNavigate, useParams } from 'react-router';
+-import { client, isNotFound, unwrap } from '../api/client';
+-import { ErrorText, Field, fieldErrors, Form, NotFound, PageTitle, TextField, type FieldErrors } from '../components/ui';
+-import { useCan } from '../session';
+-
+-export function ActivityList() {
+-  const can = useCan();
+-  const activities = useQuery({ queryKey: ['activities'], queryFn: async () => unwrap(await client.GET('/api/activities')).items });
+-
+-  return (
+-    <>
+-      <PageTitle
+-        actions={
+-          can('activities.write') && (
+-            <Link to="/activities/new" className="btn">
+-              Add activity
+-            </Link>
+-          )
+-        }
+-      >
+-        Activities
+-      </PageTitle>
+-      <ErrorText error={activities.error} />
+-      {activities.data && activities.data.length === 0 && <p className="text-slate-600">No activities yet.</p>}
+-      {activities.data && activities.data.length > 0 && (
+-        <table className="table">
+-          <thead>
+-            <tr>
+-              <th>Title</th>
+-              <th>Date</th>
+-              <th>Location</th>
+-              <th>Capacity</th>
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {activities.data.map((a) => (
+-              <tr key={a.id}>
+-                <td>
+-                  <Link to={`/activities/${a.id}`} className="text-teal-800 underline">
+-                    {a.title}
+-                  </Link>
+-                </td>
+-                <td>{a.date}</td>
+-                <td>{a.location}</td>
+-                <td>
+-                  {a.assignedCount} / {a.capacity} {a.full && <span className="badge">Full</span>}
+-                </td>
+-              </tr>
+-            ))}
+-          </tbody>
+-        </table>
+-      )}
+-    </>
+-  );
+-}
+-
+-function useActivity(id: string, enabled = true) {
+-  return useQuery({
+-    enabled,
+-    queryKey: ['activities', 'detail', id],
+-    queryFn: async () => unwrap(await client.GET('/api/activities/{id}', { params: { path: { id } } })),
+-    retry: false,
+-  });
+-}
+-
+-export function ActivityDetail() {
+-  const { id = '' } = useParams();
+-  const can = useCan();
+-  const navigate = useNavigate();
+-  const queryClient = useQueryClient();
+-  const activity = useActivity(id);
+-  const [volunteerId, setVolunteerId] = useState('');
+-  const refresh = (detail?: Activity) => {
+-    if (detail) queryClient.setQueryData(['activities', 'detail', id], detail);
+-    else void queryClient.invalidateQueries({ queryKey: ['activities', 'detail', id] });
+-    void queryClient.invalidateQueries({ queryKey: ['activities'], exact: true });
+-  };
+-  const assign = useMutation({
+-    mutationFn: async (vid: string) => unwrap(await client.POST('/api/activities/{id}/volunteers', { params: { path: { id } }, body: { volunteerId: vid } })),
+-    onSuccess: (detail) => {
+-      setVolunteerId('');
+-      refresh(detail);
+-    },
+-  });
+-  const unassign = useMutation({
+-    mutationFn: async (vid: string) => unwrap(await client.DELETE('/api/activities/{id}/volunteers/{volunteerId}', { params: { path: { id, volunteerId: vid } } })),
+-    onSuccess: () => refresh(),
+-  });
+-  const remove = useMutation({
+-    mutationFn: async () => unwrap(await client.DELETE('/api/activities/{id}', { params: { path: { id } } })),
+-    onSuccess: () => {
+-      void queryClient.invalidateQueries({ queryKey: ['activities'] });
+-      void navigate('/activities');
+-    },
+-  });
+-
+-  if (activity.isPending) return null;
+-  if (isNotFound(activity.error)) return <NotFound />;
+-  if (!activity.data) return <ErrorText error={activity.error} />;
+-  const a = activity.data;
+-  const editor = can('activities.write');
+-  const selected = volunteerId || a.assignable[0]?.id || '';
+-
+-  return (
+-    <>
+-      <PageTitle
+-        actions={
+-          editor && (
+-            <>
+-              <Link to={`/activities/${a.id}/edit`} className="btn-secondary">
+-                Edit
+-              </Link>
+-              <button type="button" className="btn-danger" onClick={() => remove.mutate()}>
+-                Delete
+-              </button>
+-            </>
+-          )
+-        }
+-      >
+-        {a.title}
+-      </PageTitle>
+-      <dl className="grid max-w-lg grid-cols-[8rem_1fr] gap-y-2 text-sm">
+-        <dt className="font-medium text-slate-600">Date</dt>
+-        <dd>{a.date}</dd>
+-        <dt className="font-medium text-slate-600">Location</dt>
+-        <dd>{a.location}</dd>
+-        <dt className="font-medium text-slate-600">Capacity</dt>
+-        <dd>
+-          {a.assignedCount} / {a.capacity} {a.full && <span className="badge">Full</span>}
+-        </dd>
+-      </dl>
+-
+-      <h2 className="mb-3 mt-10 text-lg font-semibold">Assigned volunteers</h2>
+-      <ErrorText error={assign.error ?? unassign.error ?? remove.error} />
+-      {a.assigned.length === 0 ? (
+-        <p className="text-slate-600">No volunteers assigned yet.</p>
+-      ) : (
+-        <ul className="max-w-lg divide-y divide-slate-100 rounded-md border border-slate-200 bg-white">
+-          {a.assigned.map((v) => (
+-            <li key={v.id} className="flex items-center justify-between px-3 py-2 text-sm">
+-              <span>{v.fullName}</span>
+-              {editor && (
+-                <button type="button" className="btn-danger" onClick={() => unassign.mutate(v.id)}>
+-                  Remove
+-                </button>
+-              )}
+-            </li>
+-          ))}
+-        </ul>
+-      )}
+-
+-      {editor && !a.full && a.assignable.length > 0 && (
+-        <div className="mt-6 flex max-w-lg items-end gap-3">
+-          <div className="flex-1">
+-            <Field label="Assign volunteer">
+-              {(fid) => (
+-                <select id={fid} className="input" value={selected} onChange={(e) => setVolunteerId(e.target.value)}>
+-                  {a.assignable.map((v) => (
+-                    <option key={v.id} value={v.id}>
+-                      {v.fullName}
+-                    </option>
+-                  ))}
+-                </select>
+-              )}
+-            </Field>
+-          </div>
+-          <button type="button" className="btn" disabled={assign.isPending || !selected} onClick={() => assign.mutate(selected)}>
+-            Assign volunteer
+-          </button>
+-        </div>
+-      )}
+-      <p className="mt-8">
+-        <Link to="/activities" className="text-sm text-teal-700 underline">
+-          Back to activities
+-        </Link>
+-      </p>
+-    </>
+-  );
+-}
+-
+-interface ActivityForm {
+-  title: string;
+-  date: string;
+-  location: string;
+-  capacity: string;
+-}
+-
+-const EMPTY: ActivityForm = { title: '', date: '', location: '', capacity: '' };
+-
+-export function ActivityFormPage({ mode }: { mode: 'create' | 'edit' }) {
+-  const { id = '' } = useParams();
+-  const existing = useActivity(id, mode === 'edit');
+-  if (mode === 'create') return <ActivityFormBody initial={EMPTY} />;
+-  if (existing.isPending) return null;
+-  if (isNotFound(existing.error)) return <NotFound />;
+-  if (!existing.data) return <ErrorText error={existing.error} />;
+-  const a = existing.data;
+-  return <ActivityFormBody id={a.id} initial={{ title: a.title, date: a.date, location: a.location, capacity: String(a.capacity) }} />;
+-}
+-
+-function ActivityFormBody({ initial, id }: { initial: ActivityForm; id?: string }) {
+-  const [form, setForm] = useState(initial);
+-  const [errors, setErrors] = useState<FieldErrors>({});
+-  const navigate = useNavigate();
+-  const queryClient = useQueryClient();
+-  const save = useMutation({
+-    mutationFn: async (input: ActivityInput) =>
+-      unwrap(id ? await client.PATCH('/api/activities/{id}', { params: { path: { id } }, body: input }) : await client.POST('/api/activities', { body: input })),
+-    onSuccess: (saved) => {
+-      void queryClient.invalidateQueries({ queryKey: ['activities'] });
+-      void navigate(`/activities/${saved.id}`);
+-    },
+-  });
+-  const set = (key: keyof ActivityForm) => (value: string) => setForm({ ...form, [key]: value });
+-
+-  return (
+-    <>
+-      <PageTitle>{id ? 'Edit activity' : 'Add activity'}</PageTitle>
+-      <Form
+-        onSubmit={() => {
+-          const parsed = ActivityInput.safeParse({ ...form, capacity: form.capacity.trim() === '' ? Number.NaN : Number(form.capacity) });
+-          setErrors(parsed.success ? {} : fieldErrors(parsed.error));
+-          if (parsed.success) save.mutate(parsed.data);
+-        }}
+-      >
+-        <TextField label="Title" value={form.title} onChange={set('title')} error={errors.title} />
+-        <TextField label="Date" type="date" value={form.date} onChange={set('date')} error={errors.date} />
+-        <TextField label="Location" value={form.location} onChange={set('location')} error={errors.location} />
+-        <TextField label="Capacity" type="number" value={form.capacity} onChange={set('capacity')} error={errors.capacity} />
+-        <ErrorText error={save.error} />
+-        <div className="flex gap-3">
+-          <button type="submit" className="btn" disabled={save.isPending}>
+-            Save
+-          </button>
+-          <Link to={id ? `/activities/${id}` : '/activities'} className="btn-secondary">
+-            Cancel
+-          </Link>
+-        </div>
+-      </Form>
+-    </>
+-  );
+-}
+diff --git a/packages/contracts/src/api.ts b/packages/contracts/src/api.ts
+index 0dcbded..2f9d19b 100755
+--- a/packages/contracts/src/api.ts
++++ b/packages/contracts/src/api.ts
+@@ -37,14 +37,6 @@ export const api = {
+   acceptInvitation: { method: 'post', path: '/api/invitations/by-token/{token}/accept', summary: 'Accept an invitation', body: s.AcceptInvitationInput, response: s.Me, public: true },
+ 
+   activityLog: { method: 'get', path: '/api/activity-log', summary: 'Who changed which volunteer, newest first', response: s.ActivityLog, permission: 'activityLog.read' },
+-
+-  listActivities: { method: 'get', path: '/api/activities', summary: 'List activities', response: s.ActivityList, permission: 'activities.read' },
+-  createActivity: { method: 'post', path: '/api/activities', summary: 'Add an activity', body: s.ActivityInput, response: s.ActivityDetail, permission: 'activities.write' },
+-  getActivity: { method: 'get', path: '/api/activities/{id}', summary: 'Get an activity with its volunteers', response: s.ActivityDetail, permission: 'activities.read' },
+-  updateActivity: { method: 'patch', path: '/api/activities/{id}', summary: 'Edit an activity', body: s.ActivityInput, response: s.ActivityDetail, permission: 'activities.write' },
+-  deleteActivity: { method: 'delete', path: '/api/activities/{id}', summary: 'Delete an activity', permission: 'activities.write' },
+-  assignVolunteer: { method: 'post', path: '/api/activities/{id}/volunteers', summary: 'Assign a volunteer', body: s.AssignInput, response: s.ActivityDetail, permission: 'activities.write' },
+-  unassignVolunteer: { method: 'delete', path: '/api/activities/{id}/volunteers/{volunteerId}', summary: 'Remove an assigned volunteer', permission: 'activities.write' },
+ } as const satisfies Record<string, Operation>;
+ 
+ export type OperationId = keyof typeof api;
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index fb3b286..80a7c61 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
+ import { api } from './api.js';
+ import { openApiDocument } from './openapi.js';
+ import { can } from './permissions.js';
+-import { ActivityInput, SignUpInput, VolunteerInput } from './schemas.js';
++import { SignUpInput, VolunteerInput } from './schemas.js';
+ 
+ describe('permissions', () => {
+   it('lets owners and coordinators edit volunteers, and only owners invite or read the activity log', () => {
+@@ -26,12 +26,6 @@ describe('schemas', () => {
+     expect(VolunteerInput.safeParse({ fullName: 'Ali', email: '', phone: '', skills: '', status: 'active' }).success).toBe(true);
+     expect(VolunteerInput.safeParse({ fullName: '', email: '', phone: '', skills: '', status: 'active' }).success).toBe(false);
+   });
+-
+-  it('requires a real date and a positive whole capacity for activities', () => {
+-    expect(ActivityInput.safeParse({ title: 'Food drive', date: '2026-11-02', location: 'Hall', capacity: 5 }).success).toBe(true);
+-    expect(ActivityInput.safeParse({ title: 'Food drive', date: '02/11/2026', location: 'Hall', capacity: 5 }).success).toBe(false);
+-    expect(ActivityInput.safeParse({ title: 'Food drive', date: '2026-11-02', location: 'Hall', capacity: 0 }).success).toBe(false);
+-  });
+ });
+ 
+ describe('OpenAPI document', () => {
+diff --git a/packages/contracts/src/permissions.ts b/packages/contracts/src/permissions.ts
+index f3eaa56..5ce9095 100755
+--- a/packages/contracts/src/permissions.ts
++++ b/packages/contracts/src/permissions.ts
+@@ -11,8 +11,6 @@ export const permissions = {
+   'members.read': everyone,
+   'members.invite': ['owner'],
+   'activityLog.read': ['owner'],
+-  'activities.read': everyone,
+-  'activities.write': editors,
+ } as const satisfies Record<string, readonly Role[]>;
+ 
+ export type Permission = keyof typeof permissions;
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index c746139..55d96a3 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -112,41 +112,4 @@ export type LogEntry = z.infer<typeof LogEntry>;
+ export const ActivityLog = z.object({ items: z.array(LogEntry) });
+ export type ActivityLog = z.infer<typeof ActivityLog>;
+ 
+-// --- Activities (events volunteers take part in) ----------------------------------------------
+-
+-export const ActivityInput = z.object({
+-  title: Name,
+-  date: z.iso.date('Use the date format YYYY-MM-DD'),
+-  location: z.string().trim().min(1, 'Required').max(200),
+-  capacity: z.number().int('Use a whole number').min(1, 'At least 1').max(1000),
+-});
+-export type ActivityInput = z.infer<typeof ActivityInput>;
+-
+-export const ActivitySummary = z.object({
+-  id: Id,
+-  title: z.string(),
+-  date: z.string(),
+-  location: z.string(),
+-  capacity: z.number().int(),
+-  assignedCount: z.number().int(),
+-  full: z.boolean(),
+-});
+-export type ActivitySummary = z.infer<typeof ActivitySummary>;
+-
+-export const VolunteerRef = z.object({ id: Id, fullName: z.string() });
+-export type VolunteerRef = z.infer<typeof VolunteerRef>;
+-
+-export const ActivityDetail = ActivitySummary.extend({
+-  assigned: z.array(VolunteerRef),
+-  /** Active volunteers not yet assigned; empty when the activity is full. */
+-  assignable: z.array(VolunteerRef),
+-});
+-export type ActivityDetail = z.infer<typeof ActivityDetail>;
+-
+-export const ActivityList = z.object({ items: z.array(ActivitySummary) });
+-export type ActivityList = z.infer<typeof ActivityList>;
+-
+-export const AssignInput = z.object({ volunteerId: Id });
+-export type AssignInput = z.infer<typeof AssignInput>;
+-
+ export const IdParam = z.object({ id: Id });

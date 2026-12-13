@@ -1,0 +1,29 @@
+# Joistkit workspace (spec 003, research R7). benchmark/ is NOT a member: it keeps its own
+# pnpm-workspace.yaml and lockfile, and pnpm uses the nearest workspace file above the current folder.
+# templates/ is data copied by `joist new`, not a member either.
+packages:
+  - packages/checks
+  - packages/cli
+  - packages/design-system/*
+  - packages/primitives
+  - packages/web-primitives
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - typescript-eslint@8.75.0
+# Build scripts stay off: cpu-features and ssh2 are optional native add-ons for Docker over SSH
+# (Testcontainers, unused); protobufjs's script only prints a notice; esbuild (drizzle-kit) gets its
+# platform binary from an optional dependency, and its script only checks that binary.
+allowBuilds:
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false

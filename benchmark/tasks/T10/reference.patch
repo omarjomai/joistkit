@@ -1,0 +1,1106 @@
+diff --git a/README.md b/README.md
+index f766c42..9ca860f 100755
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,10 @@
+ Volunteers, activities and team members of a non-profit association. Each association signs up
+ for its own private space; its owner invites colleagues as coordinators or viewers.
+ 
++Volunteers are contacted by SMS, so each one needs a mobile number: 10 digits starting with 05
++(spaces and dashes are removed). Volunteers saved earlier with a missing or invalid number show
++"Needs update" until a valid one is saved.
++
+ ## Run
+ 
+ ```bash
+diff --git a/apps/server/drizzle/0001_normalize_mobile_numbers.sql b/apps/server/drizzle/0001_normalize_mobile_numbers.sql
+new file mode 100755
+index 0000000..4897204
+--- /dev/null
++++ b/apps/server/drizzle/0001_normalize_mobile_numbers.sql
+@@ -0,0 +1 @@
++UPDATE "volunteers" SET "phone" = regexp_replace("phone", '[[:space:]-]', '', 'g') WHERE regexp_replace("phone", '[[:space:]-]', '', 'g') ~ '^05[0-9]{8}$';
+diff --git a/apps/server/drizzle/meta/0001_snapshot.json b/apps/server/drizzle/meta/0001_snapshot.json
+new file mode 100755
+index 0000000..e759bda
+--- /dev/null
++++ b/apps/server/drizzle/meta/0001_snapshot.json
+@@ -0,0 +1,711 @@
++{
++  "id": "2aed254d-dbf0-454c-ae70-611ebfa5b285",
++  "prevId": "a7afb172-0ea6-484d-9588-70efa359c727",
++  "version": "7",
++  "dialect": "postgresql",
++  "tables": {
++    "public.activities": {
++      "name": "activities",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "date": {
++          "name": "date",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "location": {
++          "name": "location",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "capacity": {
++          "name": "capacity",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "activities_organization_idx": {
++          "name": "activities_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "with": {},
++          "method": "btree",
++          "concurrently": false
++        }
++      },
++      "foreignKeys": {
++        "activities_organization_id_organizations_id_fk": {
++          "name": "activities_organization_id_organizations_id_fk",
++          "tableFrom": "activities",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "tableTo": "organizations",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {
++        "activities_capacity_check": {
++          "name": "activities_capacity_check",
++          "value": "\"activities\".\"capacity\" > 0"
++        }
++      },
++      "isRLSEnabled": false
++    },
++    "public.activity_volunteers": {
++      "name": "activity_volunteers",
++      "schema": "",
++      "columns": {
++        "activity_id": {
++          "name": "activity_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "volunteer_id": {
++          "name": "volunteer_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "assigned_at": {
++          "name": "assigned_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "activity_volunteers_activity_id_activities_id_fk": {
++          "name": "activity_volunteers_activity_id_activities_id_fk",
++          "tableFrom": "activity_volunteers",
++          "columnsFrom": [
++            "activity_id"
++          ],
++          "tableTo": "activities",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        },
++        "activity_volunteers_volunteer_id_volunteers_id_fk": {
++          "name": "activity_volunteers_volunteer_id_volunteers_id_fk",
++          "tableFrom": "activity_volunteers",
++          "columnsFrom": [
++            "volunteer_id"
++          ],
++          "tableTo": "volunteers",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {
++        "activity_volunteers_activity_id_volunteer_id_pk": {
++          "name": "activity_volunteers_activity_id_volunteer_id_pk",
++          "columns": [
++            "activity_id",
++            "volunteer_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.invitations": {
++      "name": "invitations",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "role": {
++          "name": "role",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "token_hash": {
++          "name": "token_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "invited_by_id": {
++          "name": "invited_by_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'pending'"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "accepted_at": {
++          "name": "accepted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "invitations_organization_idx": {
++          "name": "invitations_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "with": {},
++          "method": "btree",
++          "concurrently": false
++        }
++      },
++      "foreignKeys": {
++        "invitations_organization_id_organizations_id_fk": {
++          "name": "invitations_organization_id_organizations_id_fk",
++          "tableFrom": "invitations",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "tableTo": "organizations",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        },
++        "invitations_invited_by_id_users_id_fk": {
++          "name": "invitations_invited_by_id_users_id_fk",
++          "tableFrom": "invitations",
++          "columnsFrom": [
++            "invited_by_id"
++          ],
++          "tableTo": "users",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {
++        "invitations_token_hash_unique": {
++          "name": "invitations_token_hash_unique",
++          "columns": [
++            "token_hash"
++          ],
++          "nullsNotDistinct": false
++        }
++      },
++      "policies": {},
++      "checkConstraints": {
++        "invitations_role_check": {
++          "name": "invitations_role_check",
++          "value": "\"invitations\".\"role\" in ('coordinator', 'viewer')"
++        },
++        "invitations_status_check": {
++          "name": "invitations_status_check",
++          "value": "\"invitations\".\"status\" in ('pending', 'accepted', 'revoked')"
++        }
++      },
++      "isRLSEnabled": false
++    },
++    "public.organizations": {
++      "name": "organizations",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.sessions": {
++      "name": "sessions",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "sessions_user_id_users_id_fk": {
++          "name": "sessions_user_id_users_id_fk",
++          "tableFrom": "sessions",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "tableTo": "users",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.users": {
++      "name": "users",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "password_hash": {
++          "name": "password_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "role": {
++          "name": "role",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "users_organization_idx": {
++          "name": "users_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "with": {},
++          "method": "btree",
++          "concurrently": false
++        }
++      },
++      "foreignKeys": {
++        "users_organization_id_organizations_id_fk": {
++          "name": "users_organization_id_organizations_id_fk",
++          "tableFrom": "users",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "tableTo": "organizations",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {
++        "users_email_unique": {
++          "name": "users_email_unique",
++          "columns": [
++            "email"
++          ],
++          "nullsNotDistinct": false
++        }
++      },
++      "policies": {},
++      "checkConstraints": {
++        "users_role_check": {
++          "name": "users_role_check",
++          "value": "\"users\".\"role\" in ('owner', 'coordinator', 'viewer')"
++        }
++      },
++      "isRLSEnabled": false
++    },
++    "public.volunteer_log": {
++      "name": "volunteer_log",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "volunteer_id": {
++          "name": "volunteer_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "volunteer_name": {
++          "name": "volunteer_name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "actor_id": {
++          "name": "actor_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "actor_name": {
++          "name": "actor_name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "action": {
++          "name": "action",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "changes": {
++          "name": "changes",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'[]'::jsonb"
++        },
++        "at": {
++          "name": "at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "volunteer_log_organization_at_idx": {
++          "name": "volunteer_log_organization_at_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "with": {},
++          "method": "btree",
++          "concurrently": false
++        }
++      },
++      "foreignKeys": {
++        "volunteer_log_organization_id_organizations_id_fk": {
++          "name": "volunteer_log_organization_id_organizations_id_fk",
++          "tableFrom": "volunteer_log",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "tableTo": "organizations",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {},
++      "isRLSEnabled": false
++    },
++    "public.volunteers": {
++      "name": "volunteers",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "organization_id": {
++          "name": "organization_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "full_name": {
++          "name": "full_name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "phone": {
++          "name": "phone",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "skills": {
++          "name": "skills",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'active'"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "volunteers_organization_idx": {
++          "name": "volunteers_organization_idx",
++          "columns": [
++            {
++              "expression": "organization_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "with": {},
++          "method": "btree",
++          "concurrently": false
++        }
++      },
++      "foreignKeys": {
++        "volunteers_organization_id_organizations_id_fk": {
++          "name": "volunteers_organization_id_organizations_id_fk",
++          "tableFrom": "volunteers",
++          "columnsFrom": [
++            "organization_id"
++          ],
++          "tableTo": "organizations",
++          "columnsTo": [
++            "id"
++          ],
++          "onUpdate": "no action",
++          "onDelete": "cascade"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "policies": {},
++      "checkConstraints": {
++        "volunteers_status_check": {
++          "name": "volunteers_status_check",
++          "value": "\"volunteers\".\"status\" in ('active', 'inactive')"
++        }
++      },
++      "isRLSEnabled": false
++    }
++  },
++  "enums": {},
++  "schemas": {},
++  "views": {},
++  "sequences": {},
++  "roles": {},
++  "policies": {},
++  "_meta": {
++    "columns": {},
++    "schemas": {},
++    "tables": {}
++  }
++}
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index 06a0628..7592e40 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -8,6 +8,13 @@
+       "when": 1792434793448,
+       "tag": "0000_little_microchip",
+       "breakpoints": true
++    },
++    {
++      "idx": 1,
++      "version": "7",
++      "when": 1796718657068,
++      "tag": "0001_normalize_mobile_numbers",
++      "breakpoints": true
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/apps/server/src/volunteers/changes.test.ts b/apps/server/src/volunteers/changes.test.ts
+index 9f15f29..12ebea9 100755
+--- a/apps/server/src/volunteers/changes.test.ts
++++ b/apps/server/src/volunteers/changes.test.ts
+@@ -1,21 +1,21 @@
+ import { describe, expect, it } from 'vitest';
+ import { volunteerChanges, type VolunteerFields } from './changes.js';
+ 
+-const ali: VolunteerFields = { fullName: 'Ali Ben Salah', email: null, phone: '0555 12 34 56', skills: 'Driving', status: 'active' };
++const ali: VolunteerFields = { fullName: 'Ali Ben Salah', email: null, phone: '0555123456', skills: 'Driving', status: 'active' };
+ 
+ describe('volunteerChanges', () => {
+   it('lists every filled field on creation', () => {
+     expect(volunteerChanges(null, ali)).toEqual([
+       { field: 'Full name', from: null, to: 'Ali Ben Salah' },
+-      { field: 'Phone', from: null, to: '0555 12 34 56' },
++      { field: 'Mobile number', from: null, to: '0555123456' },
+       { field: 'Skills', from: null, to: 'Driving' },
+       { field: 'Status', from: null, to: 'Active' },
+     ]);
+   });
+ 
+   it('lists only the fields an edit changed, with readable values', () => {
+-    expect(volunteerChanges(ali, { ...ali, phone: '0666 00 00 00', status: 'inactive' })).toEqual([
+-      { field: 'Phone', from: '0555 12 34 56', to: '0666 00 00 00' },
++    expect(volunteerChanges(ali, { ...ali, phone: '0556000000', status: 'inactive' })).toEqual([
++      { field: 'Mobile number', from: '0555123456', to: '0556000000' },
+       { field: 'Status', from: 'Active', to: 'Inactive' },
+     ]);
+   });
+diff --git a/apps/server/src/volunteers/changes.ts b/apps/server/src/volunteers/changes.ts
+index 187f4d7..9b14e43 100755
+--- a/apps/server/src/volunteers/changes.ts
++++ b/apps/server/src/volunteers/changes.ts
+@@ -12,7 +12,7 @@ export interface VolunteerFields {
+ const LABELS: Record<keyof VolunteerFields, string> = {
+   fullName: 'Full name',
+   email: 'Email',
+-  phone: 'Phone',
++  phone: 'Mobile number',
+   skills: 'Skills',
+   status: 'Status',
+ };
+diff --git a/apps/server/src/volunteers/volunteers.service.ts b/apps/server/src/volunteers/volunteers.service.ts
+index c60e384..fa25d1d 100755
+--- a/apps/server/src/volunteers/volunteers.service.ts
++++ b/apps/server/src/volunteers/volunteers.service.ts
+@@ -1,4 +1,4 @@
+-import type { Volunteer, VolunteerInput } from '@app/contracts';
++import { isMobileNumber, type Volunteer, type VolunteerInput } from '@app/contracts';
+ import { Injectable, NotFoundException } from '@nestjs/common';
+ import { and, asc, eq, ilike } from 'drizzle-orm';
+ import type { AuthContext } from '../common/auth.js';
+@@ -13,6 +13,7 @@ const toVolunteer = (row: Row): Volunteer => ({
+   fullName: row.fullName,
+   email: row.email,
+   phone: row.phone,
++  needsUpdate: !isMobileNumber(row.phone),
+   skills: row.skills,
+   status: row.status,
+   createdAt: row.createdAt.toISOString(),
+@@ -22,7 +23,7 @@ const toVolunteer = (row: Row): Volunteer => ({
+ const toFields = (input: VolunteerInput): VolunteerFields => ({
+   fullName: input.fullName,
+   email: input.email || null,
+-  phone: input.phone || null,
++  phone: input.phone,
+   skills: input.skills || null,
+   status: input.status,
+ });
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index b4f3025..3593674 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -423,6 +423,9 @@
+                               "null"
+                             ]
+                           },
++                          "needsUpdate": {
++                            "type": "boolean"
++                          },
+                           "skills": {
+                             "type": [
+                               "string",
+@@ -452,6 +455,7 @@
+                           "fullName",
+                           "email",
+                           "phone",
++                          "needsUpdate",
+                           "skills",
+                           "status",
+                           "createdAt",
+@@ -510,8 +514,7 @@
+                     ]
+                   },
+                   "phone": {
+-                    "type": "string",
+-                    "maxLength": 40
++                    "type": "string"
+                   },
+                   "skills": {
+                     "type": "string",
+@@ -564,6 +567,9 @@
+                         "null"
+                       ]
+                     },
++                    "needsUpdate": {
++                      "type": "boolean"
++                    },
+                     "skills": {
+                       "type": [
+                         "string",
+@@ -593,6 +599,7 @@
+                     "fullName",
+                     "email",
+                     "phone",
++                    "needsUpdate",
+                     "skills",
+                     "status",
+                     "createdAt",
+@@ -658,6 +665,9 @@
+                         "null"
+                       ]
+                     },
++                    "needsUpdate": {
++                      "type": "boolean"
++                    },
+                     "skills": {
+                       "type": [
+                         "string",
+@@ -687,6 +697,7 @@
+                     "fullName",
+                     "email",
+                     "phone",
++                    "needsUpdate",
+                     "skills",
+                     "status",
+                     "createdAt",
+@@ -748,8 +759,7 @@
+                     ]
+                   },
+                   "phone": {
+-                    "type": "string",
+-                    "maxLength": 40
++                    "type": "string"
+                   },
+                   "skills": {
+                     "type": "string",
+@@ -802,6 +812,9 @@
+                         "null"
+                       ]
+                     },
++                    "needsUpdate": {
++                      "type": "boolean"
++                    },
+                     "skills": {
+                       "type": [
+                         "string",
+@@ -831,6 +844,7 @@
+                     "fullName",
+                     "email",
+                     "phone",
++                    "needsUpdate",
+                     "skills",
+                     "status",
+                     "createdAt",
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 615fe5f..889e868 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -495,6 +495,7 @@ export interface operations {
+                             fullName: string;
+                             email: string | null;
+                             phone: string | null;
++                            needsUpdate: boolean;
+                             skills: string | null;
+                             /** @enum {string} */
+                             status: "active" | "inactive";
+@@ -549,6 +550,7 @@ export interface operations {
+                         fullName: string;
+                         email: string | null;
+                         phone: string | null;
++                        needsUpdate: boolean;
+                         skills: string | null;
+                         /** @enum {string} */
+                         status: "active" | "inactive";
+@@ -593,6 +595,7 @@ export interface operations {
+                         fullName: string;
+                         email: string | null;
+                         phone: string | null;
++                        needsUpdate: boolean;
+                         skills: string | null;
+                         /** @enum {string} */
+                         status: "active" | "inactive";
+@@ -677,6 +680,7 @@ export interface operations {
+                         fullName: string;
+                         email: string | null;
+                         phone: string | null;
++                        needsUpdate: boolean;
+                         skills: string | null;
+                         /** @enum {string} */
+                         status: "active" | "inactive";
+diff --git a/apps/web/src/pages/volunteers.tsx b/apps/web/src/pages/volunteers.tsx
+index a015c5c..a91e640 100755
+--- a/apps/web/src/pages/volunteers.tsx
++++ b/apps/web/src/pages/volunteers.tsx
+@@ -1,6 +1,6 @@
+ import { VolunteerInput, type Volunteer, type VolunteerStatus } from '@app/contracts';
+ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+-import { useEffect, useState } from 'react';
++import { useEffect, useState, type ReactNode } from 'react';
+ import { Link, useNavigate, useParams } from 'react-router';
+ import { client, isNotFound, unwrap } from '../api/client';
+ import { ErrorText, Field, fieldErrors, Form, NotFound, PageTitle, SelectField, TextField, type FieldErrors } from '../components/ui';
+@@ -13,6 +13,15 @@ const STATUS_OPTIONS = [
+ 
+ const statusLabel = (status: VolunteerStatus): string => (status === 'active' ? 'Active' : 'Inactive');
+ 
++/** The stored mobile number, flagged when it is missing or invalid. */
++function MobileNumberValue({ volunteer }: { volunteer: Volunteer }) {
++  return (
++    <>
++      {volunteer.phone} {volunteer.needsUpdate && <span className="badge">Needs update</span>}
++    </>
++  );
++}
++
+ function useDeleteVolunteer(onDone: () => void) {
+   const queryClient = useQueryClient();
+   return useMutation({
+@@ -62,7 +71,7 @@ export function VolunteerList() {
+             <tr>
+               <th>Full name</th>
+               <th>Email</th>
+-              <th>Phone</th>
++              <th>Mobile number</th>
+               <th>Status</th>
+               <th>
+                 <span className="sr-only">Actions</span>
+@@ -78,7 +87,9 @@ export function VolunteerList() {
+                   </Link>
+                 </td>
+                 <td>{v.email}</td>
+-                <td>{v.phone}</td>
++                <td>
++                  <MobileNumberValue volunteer={v} />
++                </td>
+                 <td>{statusLabel(v.status)}</td>
+                 <td className="flex justify-end gap-2">
+                   {can('volunteers.write') && (
+@@ -121,9 +132,9 @@ export function VolunteerDetail() {
+   if (isNotFound(volunteer.error)) return <NotFound />;
+   if (!volunteer.data) return <ErrorText error={volunteer.error} />;
+   const v = volunteer.data;
+-  const rows: [string, string | null][] = [
++  const rows: [string, ReactNode][] = [
+     ['Email', v.email],
+-    ['Phone', v.phone],
++    ['Mobile number', <MobileNumberValue volunteer={v} />],
+     ['Skills', v.skills],
+     ['Status', statusLabel(v.status)],
+   ];
+@@ -211,7 +222,7 @@ function VolunteerFormBody({ initial, id }: { initial: VolunteerInput; id?: stri
+       >
+         <TextField label="Full name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />
+         <TextField label="Email" type="email" value={form.email} onChange={set('email')} error={errors.email} />
+-        <TextField label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
++        <TextField label="Mobile number" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
+         <TextField label="Skills" value={form.skills} onChange={set('skills')} error={errors.skills} />
+         <SelectField label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(status) => setForm({ ...form, status })} />
+         <ErrorText error={save.error} />
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index fb3b286..7ccaa6f 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
+ import { api } from './api.js';
+ import { openApiDocument } from './openapi.js';
+ import { can } from './permissions.js';
+-import { ActivityInput, SignUpInput, VolunteerInput } from './schemas.js';
++import { ActivityInput, isMobileNumber, MobileNumber, SignUpInput, VolunteerInput } from './schemas.js';
+ 
+ describe('permissions', () => {
+   it('lets owners and coordinators edit volunteers, and only owners invite or read the activity log', () => {
+@@ -22,9 +22,28 @@ describe('schemas', () => {
+     expect(SignUpInput.safeParse({ name: 'S', email: 's@e.org', password: 'short', organizationName: 'X' }).success).toBe(false);
+   });
+ 
+-  it('accepts a volunteer without email, phone or skills', () => {
+-    expect(VolunteerInput.safeParse({ fullName: 'Ali', email: '', phone: '', skills: '', status: 'active' }).success).toBe(true);
+-    expect(VolunteerInput.safeParse({ fullName: '', email: '', phone: '', skills: '', status: 'active' }).success).toBe(false);
++  it('accepts a volunteer without email or skills, but requires a mobile number', () => {
++    const ali = { fullName: 'Ali', email: '', phone: '0555123456', skills: '', status: 'active' };
++    expect(VolunteerInput.safeParse(ali).success).toBe(true);
++    expect(VolunteerInput.safeParse({ ...ali, fullName: '' }).success).toBe(false);
++    expect(VolunteerInput.safeParse({ ...ali, phone: '' }).error?.issues).toEqual([
++      expect.objectContaining({ path: ['phone'], message: 'Enter 10 digits starting with 05' }),
++    ]);
++  });
++
++  it('removes spaces and dashes from mobile numbers, then requires 10 digits starting with 05', () => {
++    expect(MobileNumber.parse(' 0555 12-34-56 ')).toBe('0555123456');
++    for (const invalid of ['', '055512345', '05551234567', '0655123456', '05551234ab', '+212555123456']) {
++      expect(MobileNumber.safeParse(invalid).success).toBe(false);
++    }
++  });
++
++  it('tells whether a stored number is a valid mobile number', () => {
++    expect(isMobileNumber('0555123456')).toBe(true);
++    expect(isMobileNumber('0555 12 34 56')).toBe(true);
++    expect(isMobileNumber('0655 12 34 56')).toBe(false);
++    expect(isMobileNumber('')).toBe(false);
++    expect(isMobileNumber(null)).toBe(false);
+   });
+ 
+   it('requires a real date and a positive whole capacity for activities', () => {
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index c746139..5ecd364 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -42,10 +42,16 @@ export type Me = z.infer<typeof Me>;
+ export const VolunteerStatus = z.enum(['active', 'inactive']);
+ export type VolunteerStatus = z.infer<typeof VolunteerStatus>;
+ 
++/** Local mobile number: spaces and dashes are removed, then 10 digits starting with 05 must remain. */
++export const MobileNumber = z.string().transform((value) => value.replace(/[\s-]/g, '')).pipe(z.string().regex(/^05\d{8}$/, 'Enter 10 digits starting with 05'));
++
++/** Whether a stored number is a valid mobile number; volunteers saved earlier may have none. */
++export const isMobileNumber = (value: string | null): boolean => value !== null && MobileNumber.safeParse(value).success;
++
+ export const VolunteerInput = z.object({
+   fullName: Name,
+   email: z.union([z.literal(''), Email]),
+-  phone: z.string().trim().max(40),
++  phone: MobileNumber,
+   skills: z.string().trim().max(500),
+   status: VolunteerStatus,
+ });
+@@ -56,6 +62,8 @@ export const Volunteer = z.object({
+   fullName: z.string(),
+   email: z.string().nullable(),
+   phone: z.string().nullable(),
++  /** The stored mobile number is missing or invalid: it was saved before a valid one was required. */
++  needsUpdate: z.boolean(),
+   skills: z.string().nullable(),
+   status: VolunteerStatus,
+   createdAt: Timestamp,

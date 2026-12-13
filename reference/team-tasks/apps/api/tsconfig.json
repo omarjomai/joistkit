@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "types": ["node"]
+  },
+  "include": ["src"],
+  // Module tests live in each module's tests/ folder; they are not part of the built app.
+  "exclude": ["src/**/tests/**", "src/**/*.test.ts"]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@joistkit/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The joist CLI. Standard library only; run with `node packages/cli/src/main.ts` (research R6).",
+  "engines": {
+    "node": ">=24"
+  }
+}

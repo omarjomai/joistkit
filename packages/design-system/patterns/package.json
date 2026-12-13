@@ -1,0 +1,26 @@
+{
+  "name": "@joistkit/ds-patterns",
+  "version": "0.2.1",
+  "description": "Joistkit design-system starter: page patterns",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@joistkit/ds-components": "^0.2.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@joistkit/ds-components": "workspace:*"
+  }
+}

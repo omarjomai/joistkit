@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Test output and logs
+test-results/
+playwright-report/
+*.log
+
+# Secrets: never commit environment files
+.env*
+
+# Reports and caches written by tools at run time
+.joist/
+.impeccable/
+.sync-source
+
+# Local agent settings (personal permissions; the shared skills stay)
+.claude/settings.local.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Kept on disk, left out of the public repository (owner decisions, 2026-12-12)
+# Private documents
+/Codebase Purpose and Measured Impact.md
+/Codebase v1 Spec.md
+# Raw research and throwaway prototypes of spec 005 (personal temp paths)
+/specs/005-architecture-checks-verify/research-raw.json
+/specs/005-architecture-checks-verify/prototypes/
+# The pre-publish scan report (it describes where personal data was)
+/specs/joistkit-release/privacy-scan.md
+# The frozen Semgrep registry rules: their license (Semgrep Rules License v1.0) does not allow
+# redistribution. How a public clone gets a rule set is still open (specs/joistkit-release/work-log.md).
+/templates/web-business/config/semgrep-rules.yml
+/reference/team-tasks/config/semgrep-rules.yml
+/benchmark/config/semgrep-rules.yml

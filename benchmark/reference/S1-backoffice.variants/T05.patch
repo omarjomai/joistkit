@@ -1,0 +1,823 @@
+diff --git a/apps/server/drizzle/0000_little_microchip.sql b/apps/server/drizzle/0000_special_silverclaw.sql
+similarity index 86%
+rename from apps/server/drizzle/0000_little_microchip.sql
+rename to apps/server/drizzle/0000_special_silverclaw.sql
+index fd34943..d6a7f46 100755
+--- a/apps/server/drizzle/0000_little_microchip.sql
++++ b/apps/server/drizzle/0000_special_silverclaw.sql
+@@ -57,18 +57,6 @@ CREATE TABLE "users" (
+ 	CONSTRAINT "users_role_check" CHECK ("users"."role" in ('owner', 'coordinator', 'viewer'))
+ );
+ --> statement-breakpoint
+-CREATE TABLE "volunteer_log" (
+-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+-	"organization_id" uuid NOT NULL,
+-	"volunteer_id" uuid NOT NULL,
+-	"volunteer_name" text NOT NULL,
+-	"actor_id" uuid NOT NULL,
+-	"actor_name" text NOT NULL,
+-	"action" text NOT NULL,
+-	"changes" jsonb DEFAULT '[]'::jsonb NOT NULL,
+-	"at" timestamp with time zone DEFAULT now() NOT NULL
+-);
+---> statement-breakpoint
+ CREATE TABLE "volunteers" (
+ 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+ 	"organization_id" uuid NOT NULL,
+@@ -89,10 +77,8 @@ ALTER TABLE "invitations" ADD CONSTRAINT "invitations_organization_id_organizati
+ ALTER TABLE "invitations" ADD CONSTRAINT "invitations_invited_by_id_users_id_fk" FOREIGN KEY ("invited_by_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-ALTER TABLE "volunteer_log" ADD CONSTRAINT "volunteer_log_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "volunteers" ADD CONSTRAINT "volunteers_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ CREATE INDEX "activities_organization_idx" ON "activities" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "invitations_organization_idx" ON "invitations" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "users_organization_idx" ON "users" USING btree ("organization_id");--> statement-breakpoint
+-CREATE INDEX "volunteer_log_organization_at_idx" ON "volunteer_log" USING btree ("organization_id","at");--> statement-breakpoint
+ CREATE INDEX "volunteers_organization_idx" ON "volunteers" USING btree ("organization_id");
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/0000_snapshot.json b/apps/server/drizzle/meta/0000_snapshot.json
+index b0bc06b..d3a20b2 100755
+--- a/apps/server/drizzle/meta/0000_snapshot.json
++++ b/apps/server/drizzle/meta/0000_snapshot.json
+@@ -1,5 +1,5 @@
+ {
+-  "id": "a7afb172-0ea6-484d-9588-70efa359c727",
++  "id": "01d5c8a0-79f7-4441-a0a3-74a3bb583350",
+   "prevId": "00000000-0000-0000-0000-000000000000",
+   "version": "7",
+   "dialect": "postgresql",
+@@ -484,112 +484,6 @@
+       },
+       "isRLSEnabled": false
+     },
+-    "public.volunteer_log": {
+-      "name": "volunteer_log",
+-      "schema": "",
+-      "columns": {
+-        "id": {
+-          "name": "id",
+-          "type": "uuid",
+-          "primaryKey": true,
+-          "notNull": true,
+-          "default": "gen_random_uuid()"
+-        },
+-        "organization_id": {
+-          "name": "organization_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "volunteer_id": {
+-          "name": "volunteer_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "volunteer_name": {
+-          "name": "volunteer_name",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "actor_id": {
+-          "name": "actor_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "actor_name": {
+-          "name": "actor_name",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "action": {
+-          "name": "action",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "changes": {
+-          "name": "changes",
+-          "type": "jsonb",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "'[]'::jsonb"
+-        },
+-        "at": {
+-          "name": "at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "now()"
+-        }
+-      },
+-      "indexes": {
+-        "volunteer_log_organization_at_idx": {
+-          "name": "volunteer_log_organization_at_idx",
+-          "columns": [
+-            {
+-              "expression": "organization_id",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            },
+-            {
+-              "expression": "at",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            }
+-          ],
+-          "isUnique": false,
+-          "concurrently": false,
+-          "method": "btree",
+-          "with": {}
+-        }
+-      },
+-      "foreignKeys": {
+-        "volunteer_log_organization_id_organizations_id_fk": {
+-          "name": "volunteer_log_organization_id_organizations_id_fk",
+-          "tableFrom": "volunteer_log",
+-          "tableTo": "organizations",
+-          "columnsFrom": [
+-            "organization_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        }
+-      },
+-      "compositePrimaryKeys": {},
+-      "uniqueConstraints": {},
+-      "policies": {},
+-      "checkConstraints": {},
+-      "isRLSEnabled": false
+-    },
+     "public.volunteers": {
+       "name": "volunteers",
+       "schema": "",
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index 06a0628..bbecf5b 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -5,8 +5,8 @@
+     {
+       "idx": 0,
+       "version": "7",
+-      "when": 1792434793448,
+-      "tag": "0000_little_microchip",
++      "when": 1796718529494,
++      "tag": "0000_special_silverclaw",
+       "breakpoints": true
+     }
+   ]
+diff --git a/apps/server/src/activity-log/activity-log.controller.ts b/apps/server/src/activity-log/activity-log.controller.ts
+deleted file mode 100755
+index 0850536..0000000
+--- a/apps/server/src/activity-log/activity-log.controller.ts
++++ /dev/null
+@@ -1,25 +0,0 @@
+-import type { ActivityLog } from '@app/contracts';
+-import { Controller } from '@nestjs/common';
+-import { desc, eq } from 'drizzle-orm';
+-import { CurrentAuth, type AuthContext } from '../common/auth.js';
+-import { Op } from '../common/operation.js';
+-import { InjectDb, type Database } from '../db/database.js';
+-import { volunteerLog } from '../db/schema.js';
+-
+-@Controller()
+-export class ActivityLogController {
+-  constructor(@InjectDb() private readonly db: Database) {}
+-
+-  @Op('activityLog')
+-  async list(@CurrentAuth() auth: AuthContext): Promise<ActivityLog> {
+-    const rows = await this.db
+-      .select()
+-      .from(volunteerLog)
+-      .where(eq(volunteerLog.organizationId, auth.organizationId))
+-      .orderBy(desc(volunteerLog.at))
+-      .limit(500);
+-    return {
+-      items: rows.map((r) => ({ id: r.id, action: r.action, volunteerName: r.volunteerName, actorName: r.actorName, at: r.at.toISOString(), changes: r.changes })),
+-    };
+-  }
+-}
+diff --git a/apps/server/src/app.module.ts b/apps/server/src/app.module.ts
+index c7808a3..c245d8e 100755
+--- a/apps/server/src/app.module.ts
++++ b/apps/server/src/app.module.ts
+@@ -2,7 +2,6 @@ import { Module, type DynamicModule } from '@nestjs/common';
+ import { APP_GUARD } from '@nestjs/core';
+ import { ActivitiesController } from './activities/activities.controller.js';
+ import { ActivitiesService } from './activities/activities.service.js';
+-import { ActivityLogController } from './activity-log/activity-log.controller.js';
+ import { AuthController } from './auth/auth.controller.js';
+ import { AuthService } from './auth/auth.service.js';
+ import { AuthGuard } from './common/auth.js';
+@@ -20,7 +19,7 @@ export class AppModule {
+   static forRoot(config: Config, db: Database): DynamicModule {
+     return {
+       module: AppModule,
+-      controllers: [HealthController, AuthController, VolunteersController, MembersController, ActivityLogController, ActivitiesController],
++      controllers: [HealthController, AuthController, VolunteersController, MembersController, ActivitiesController],
+       providers: [
+         { provide: CONFIG, useValue: config },
+         { provide: DATABASE, useValue: db },
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index 70aa705..9370b72 100755
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -1,8 +1,7 @@
+ // Database tables. Every business table carries organization_id: each association only ever sees
+ // its own rows. Invariants that matter are constraints here too, not only checks in code.
+-import type { FieldChange } from '@app/contracts';
+ import { sql } from 'drizzle-orm';
+-import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
++import { check, date, index, integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+ 
+ const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
+ 
+@@ -71,23 +70,6 @@ export const invitations = pgTable(
+   ],
+ );
+ 
+-/** Who changed which volunteer. Names are copied so entries survive deletions. */
+-export const volunteerLog = pgTable(
+-  'volunteer_log',
+-  {
+-    id: uuid('id').primaryKey().defaultRandom(),
+-    organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+-    volunteerId: uuid('volunteer_id').notNull(),
+-    volunteerName: text('volunteer_name').notNull(),
+-    actorId: uuid('actor_id').notNull(),
+-    actorName: text('actor_name').notNull(),
+-    action: text('action', { enum: ['created', 'updated', 'deleted'] }).notNull(),
+-    changes: jsonb('changes').$type<FieldChange[]>().notNull().default([]),
+-    at: timestamp('at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+-  },
+-  (t) => [index('volunteer_log_organization_at_idx').on(t.organizationId, t.at)],
+-);
+-
+ export const activities = pgTable(
+   'activities',
+   {
+diff --git a/apps/server/src/volunteers/changes.test.ts b/apps/server/src/volunteers/changes.test.ts
+deleted file mode 100755
+index 9f15f29..0000000
+--- a/apps/server/src/volunteers/changes.test.ts
++++ /dev/null
+@@ -1,26 +0,0 @@
+-import { describe, expect, it } from 'vitest';
+-import { volunteerChanges, type VolunteerFields } from './changes.js';
+-
+-const ali: VolunteerFields = { fullName: 'Ali Ben Salah', email: null, phone: '0555 12 34 56', skills: 'Driving', status: 'active' };
+-
+-describe('volunteerChanges', () => {
+-  it('lists every filled field on creation', () => {
+-    expect(volunteerChanges(null, ali)).toEqual([
+-      { field: 'Full name', from: null, to: 'Ali Ben Salah' },
+-      { field: 'Phone', from: null, to: '0555 12 34 56' },
+-      { field: 'Skills', from: null, to: 'Driving' },
+-      { field: 'Status', from: null, to: 'Active' },
+-    ]);
+-  });
+-
+-  it('lists only the fields an edit changed, with readable values', () => {
+-    expect(volunteerChanges(ali, { ...ali, phone: '0666 00 00 00', status: 'inactive' })).toEqual([
+-      { field: 'Phone', from: '0555 12 34 56', to: '0666 00 00 00' },
+-      { field: 'Status', from: 'Active', to: 'Inactive' },
+-    ]);
+-  });
+-
+-  it('treats an empty value like no value', () => {
+-    expect(volunteerChanges(ali, { ...ali, email: '' })).toEqual([]);
+-  });
+-});
+diff --git a/apps/server/src/volunteers/changes.ts b/apps/server/src/volunteers/changes.ts
+deleted file mode 100755
+index 187f4d7..0000000
+--- a/apps/server/src/volunteers/changes.ts
++++ /dev/null
+@@ -1,36 +0,0 @@
+-// What changed on a volunteer, in the words the activity log shows.
+-import type { FieldChange, VolunteerStatus } from '@app/contracts';
+-
+-export interface VolunteerFields {
+-  fullName: string;
+-  email: string | null;
+-  phone: string | null;
+-  skills: string | null;
+-  status: VolunteerStatus;
+-}
+-
+-const LABELS: Record<keyof VolunteerFields, string> = {
+-  fullName: 'Full name',
+-  email: 'Email',
+-  phone: 'Phone',
+-  skills: 'Skills',
+-  status: 'Status',
+-};
+-
+-const STATUS_LABELS: Record<VolunteerStatus, string> = { active: 'Active', inactive: 'Inactive' };
+-
+-function display(field: keyof VolunteerFields, value: string | null): string | null {
+-  if (value === null || value === '') return null;
+-  return field === 'status' ? STATUS_LABELS[value as VolunteerStatus] : value;
+-}
+-
+-/** Fields that differ between two states; `before` is null on creation, `after` null on deletion. */
+-export function volunteerChanges(before: VolunteerFields | null, after: VolunteerFields | null): FieldChange[] {
+-  const changes: FieldChange[] = [];
+-  for (const field of Object.keys(LABELS) as (keyof VolunteerFields)[]) {
+-    const from = before ? display(field, before[field]) : null;
+-    const to = after ? display(field, after[field]) : null;
+-    if (from !== to) changes.push({ field: LABELS[field], from, to });
+-  }
+-  return changes;
+-}
+diff --git a/apps/server/src/volunteers/volunteers.service.ts b/apps/server/src/volunteers/volunteers.service.ts
+index c60e384..bcd24aa 100755
+--- a/apps/server/src/volunteers/volunteers.service.ts
++++ b/apps/server/src/volunteers/volunteers.service.ts
+@@ -2,9 +2,8 @@ import type { Volunteer, VolunteerInput } from '@app/contracts';
+ import { Injectable, NotFoundException } from '@nestjs/common';
+ import { and, asc, eq, ilike } from 'drizzle-orm';
+ import type { AuthContext } from '../common/auth.js';
+-import { InjectDb, type Database, type Tx } from '../db/database.js';
+-import { volunteerLog, volunteers } from '../db/schema.js';
+-import { volunteerChanges, type VolunteerFields } from './changes.js';
++import { InjectDb, type Database } from '../db/database.js';
++import { volunteers } from '../db/schema.js';
+ 
+ type Row = typeof volunteers.$inferSelect;
+ 
+@@ -19,7 +18,7 @@ const toVolunteer = (row: Row): Volunteer => ({
+   updatedAt: row.updatedAt.toISOString(),
+ });
+ 
+-const toFields = (input: VolunteerInput): VolunteerFields => ({
++const toFields = (input: VolunteerInput): Pick<Row, 'fullName' | 'email' | 'phone' | 'skills' | 'status'> => ({
+   fullName: input.fullName,
+   email: input.email || null,
+   phone: input.phone || null,
+@@ -44,59 +43,36 @@ export class VolunteersService {
+   }
+ 
+   async get(auth: AuthContext, id: string): Promise<Volunteer> {
+-    return toVolunteer(await this.find(this.db, auth, id));
++    return toVolunteer(await this.find(auth, id));
+   }
+ 
+   async create(auth: AuthContext, input: VolunteerInput): Promise<Volunteer> {
+-    return this.db.transaction(async (tx) => {
+-      const [row] = await tx.insert(volunteers).values({ ...toFields(input), organizationId: auth.organizationId }).returning();
+-      await this.log(tx, auth, row!, 'created', volunteerChanges(null, row!));
+-      return toVolunteer(row!);
+-    });
++    const [row] = await this.db.insert(volunteers).values({ ...toFields(input), organizationId: auth.organizationId }).returning();
++    return toVolunteer(row!);
+   }
+ 
+   async update(auth: AuthContext, id: string, input: VolunteerInput): Promise<Volunteer> {
+-    return this.db.transaction(async (tx) => {
+-      const before = await this.find(tx, auth, id, true);
+-      const [row] = await tx
+-        .update(volunteers)
+-        .set({ ...toFields(input), updatedAt: new Date() })
+-        .where(and(eq(volunteers.id, id), eq(volunteers.organizationId, auth.organizationId)))
+-        .returning();
+-      const changes = volunteerChanges(before, row!);
+-      if (changes.length) await this.log(tx, auth, row!, 'updated', changes);
+-      return toVolunteer(row!);
+-    });
++    const [row] = await this.db
++      .update(volunteers)
++      .set({ ...toFields(input), updatedAt: new Date() })
++      .where(and(eq(volunteers.id, id), eq(volunteers.organizationId, auth.organizationId)))
++      .returning();
++    if (!row) throw new NotFoundException('Not found');
++    return toVolunteer(row);
+   }
+ 
+   async remove(auth: AuthContext, id: string): Promise<void> {
+-    await this.db.transaction(async (tx) => {
+-      const before = await this.find(tx, auth, id, true);
+-      await tx.delete(volunteers).where(and(eq(volunteers.id, id), eq(volunteers.organizationId, auth.organizationId)));
+-      await this.log(tx, auth, before, 'deleted', []);
+-    });
++    await this.find(auth, id);
++    await this.db.delete(volunteers).where(and(eq(volunteers.id, id), eq(volunteers.organizationId, auth.organizationId)));
+   }
+ 
+-  private async find(db: Database | Tx, auth: AuthContext, id: string, lock = false): Promise<Row> {
+-    const query = db
++  private async find(auth: AuthContext, id: string): Promise<Row> {
++    const [row] = await this.db
+       .select()
+       .from(volunteers)
+       .where(and(eq(volunteers.id, id), eq(volunteers.organizationId, auth.organizationId)))
+       .limit(1);
+-    const [row] = lock ? await query.for('update') : await query;
+     if (!row) throw new NotFoundException('Not found');
+     return row;
+   }
+-
+-  private async log(tx: Tx, auth: AuthContext, volunteer: Row, action: 'created' | 'updated' | 'deleted', changes: ReturnType<typeof volunteerChanges>): Promise<void> {
+-    await tx.insert(volunteerLog).values({
+-      organizationId: auth.organizationId,
+-      volunteerId: volunteer.id,
+-      volunteerName: volunteer.fullName,
+-      actorId: auth.userId,
+-      actorName: auth.name,
+-      action,
+-      changes,
+-    });
+-  }
+ }
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index b4f3025..9c31594 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -1318,110 +1318,6 @@
+         }
+       }
+     },
+-    "/api/activity-log": {
+-      "get": {
+-        "operationId": "activityLog",
+-        "summary": "Who changed which volunteer, newest first",
+-        "responses": {
+-          "200": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "items": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "action": {
+-                            "type": "string",
+-                            "enum": [
+-                              "created",
+-                              "updated",
+-                              "deleted"
+-                            ]
+-                          },
+-                          "volunteerName": {
+-                            "type": "string"
+-                          },
+-                          "actorName": {
+-                            "type": "string"
+-                          },
+-                          "at": {
+-                            "type": "string",
+-                            "format": "date-time",
+-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+-                          },
+-                          "changes": {
+-                            "type": "array",
+-                            "items": {
+-                              "type": "object",
+-                              "properties": {
+-                                "field": {
+-                                  "type": "string"
+-                                },
+-                                "from": {
+-                                  "type": [
+-                                    "string",
+-                                    "null"
+-                                  ]
+-                                },
+-                                "to": {
+-                                  "type": [
+-                                    "string",
+-                                    "null"
+-                                  ]
+-                                }
+-                              },
+-                              "required": [
+-                                "field",
+-                                "from",
+-                                "to"
+-                              ],
+-                              "additionalProperties": false
+-                            }
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "action",
+-                          "volunteerName",
+-                          "actorName",
+-                          "at",
+-                          "changes"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "items"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+     "/api/activities": {
+       "get": {
+         "operationId": "listActivities",
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 615fe5f..047b12f 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -194,23 +194,6 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
+-    "/api/activity-log": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        /** Who changed which volunteer, newest first */
+-        get: operations["activityLog"];
+-        put?: never;
+-        post?: never;
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+     "/api/activities": {
+         parameters: {
+             query?: never;
+@@ -916,51 +899,6 @@ export interface operations {
+             };
+         };
+     };
+-    activityLog: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description OK */
+-            200: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        items: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            /** @enum {string} */
+-                            action: "created" | "updated" | "deleted";
+-                            volunteerName: string;
+-                            actorName: string;
+-                            /** Format: date-time */
+-                            at: string;
+-                            changes: {
+-                                field: string;
+-                                from: string | null;
+-                                to: string | null;
+-                            }[];
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+     listActivities: {
+         parameters: {
+             query?: never;
+diff --git a/apps/web/src/components/Layout.tsx b/apps/web/src/components/Layout.tsx
+index 3353645..9736635 100755
+--- a/apps/web/src/components/Layout.tsx
++++ b/apps/web/src/components/Layout.tsx
+@@ -1,14 +1,13 @@
+ import { useMutation } from '@tanstack/react-query';
+ import { NavLink, Outlet, useNavigate } from 'react-router';
+ import { client } from '../api/client';
+-import { useCan, useMe, useSetMe } from '../session';
++import { useMe, useSetMe } from '../session';
+ 
+ const linkClass = ({ isActive }: { isActive: boolean }) =>
+   `rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-600 hover:bg-slate-100'}`;
+ 
+ export function Layout() {
+   const { data: me } = useMe();
+-  const can = useCan();
+   const setMe = useSetMe();
+   const navigate = useNavigate();
+   const signOut = useMutation({
+@@ -34,11 +33,6 @@ export function Layout() {
+             <NavLink to="/members" className={linkClass}>
+               Members
+             </NavLink>
+-            {can('activityLog.read') && (
+-              <NavLink to="/activity" className={linkClass}>
+-                Activity
+-              </NavLink>
+-            )}
+           </nav>
+           <div className="ms-auto flex items-center gap-3 text-sm text-slate-600">
+             <span>{me?.user.name}</span>
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 593ec18..dce9686 100755
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -6,7 +6,6 @@ import { Layout } from './components/Layout';
+ import { NotFound } from './components/ui';
+ import { AcceptInvitation, Landing, SignIn, SignUp } from './pages/account';
+ import { ActivityDetail, ActivityFormPage, ActivityList } from './pages/activities';
+-import { ActivityLogPage } from './pages/activity-log';
+ import { InviteMember, Members } from './pages/members';
+ import { VolunteerDetail, VolunteerForm, VolunteerList } from './pages/volunteers';
+ import { RequirePermission, RequireSession } from './session';
+@@ -38,7 +37,6 @@ function App() {
+         <Route path="/activities/:id/edit" element={<RequirePermission permission="activities.write"><ActivityFormPage mode="edit" /></RequirePermission>} />
+         <Route path="/members" element={<Members />} />
+         <Route path="/members/invite" element={<RequirePermission permission="members.invite"><InviteMember /></RequirePermission>} />
+-        <Route path="/activity" element={<RequirePermission permission="activityLog.read"><ActivityLogPage /></RequirePermission>} />
+         <Route path="*" element={<NotFound />} />
+       </Route>
+     </Routes>
+diff --git a/apps/web/src/pages/activity-log.tsx b/apps/web/src/pages/activity-log.tsx
+deleted file mode 100755
+index c7f02dc..0000000
+--- a/apps/web/src/pages/activity-log.tsx
++++ /dev/null
+@@ -1,54 +0,0 @@
+-import type { LogAction } from '@app/contracts';
+-import { useQuery } from '@tanstack/react-query';
+-import { client, unwrap } from '../api/client';
+-import { ErrorText, PageTitle } from '../components/ui';
+-
+-const ACTION_LABELS: Record<LogAction, string> = { created: 'Created', updated: 'Updated', deleted: 'Deleted' };
+-
+-const formatTime = (iso: string): string => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+-
+-export function ActivityLogPage() {
+-  const log = useQuery({ queryKey: ['activity-log'], queryFn: async () => unwrap(await client.GET('/api/activity-log')).items });
+-
+-  return (
+-    <>
+-      <PageTitle>Activity</PageTitle>
+-      <ErrorText error={log.error} />
+-      {log.data && log.data.length === 0 && <p className="text-slate-600">No activity yet.</p>}
+-      {log.data && log.data.length > 0 && (
+-        <table className="table">
+-          <thead>
+-            <tr>
+-              <th>When</th>
+-              <th>By</th>
+-              <th>Action</th>
+-              <th>Volunteer</th>
+-              <th>Changes</th>
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {log.data.map((entry) => (
+-              <tr key={entry.id}>
+-                <td className="whitespace-nowrap">{formatTime(entry.at)}</td>
+-                <td>{entry.actorName}</td>
+-                <td>{ACTION_LABELS[entry.action]}</td>
+-                <td>{entry.volunteerName}</td>
+-                <td>
+-                  {entry.action === 'updated' && (
+-                    <ul className="space-y-0.5">
+-                      {entry.changes.map((c) => (
+-                        <li key={c.field}>
+-                          {c.field}: {c.from ?? '—'} → {c.to ?? '—'}
+-                        </li>
+-                      ))}
+-                    </ul>
+-                  )}
+-                </td>
+-              </tr>
+-            ))}
+-          </tbody>
+-        </table>
+-      )}
+-    </>
+-  );
+-}
+diff --git a/packages/contracts/src/api.ts b/packages/contracts/src/api.ts
+index 0dcbded..291c559 100755
+--- a/packages/contracts/src/api.ts
++++ b/packages/contracts/src/api.ts
+@@ -36,8 +36,6 @@ export const api = {
+   lookupInvitation: { method: 'get', path: '/api/invitations/by-token/{token}', summary: 'What an invitation link shows', response: s.InvitationLookup, public: true },
+   acceptInvitation: { method: 'post', path: '/api/invitations/by-token/{token}/accept', summary: 'Accept an invitation', body: s.AcceptInvitationInput, response: s.Me, public: true },
+ 
+-  activityLog: { method: 'get', path: '/api/activity-log', summary: 'Who changed which volunteer, newest first', response: s.ActivityLog, permission: 'activityLog.read' },
+-
+   listActivities: { method: 'get', path: '/api/activities', summary: 'List activities', response: s.ActivityList, permission: 'activities.read' },
+   createActivity: { method: 'post', path: '/api/activities', summary: 'Add an activity', body: s.ActivityInput, response: s.ActivityDetail, permission: 'activities.write' },
+   getActivity: { method: 'get', path: '/api/activities/{id}', summary: 'Get an activity with its volunteers', response: s.ActivityDetail, permission: 'activities.read' },
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index fb3b286..556a82b 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -5,13 +5,11 @@ import { can } from './permissions.js';
+ import { ActivityInput, SignUpInput, VolunteerInput } from './schemas.js';
+ 
+ describe('permissions', () => {
+-  it('lets owners and coordinators edit volunteers, and only owners invite or read the activity log', () => {
++  it('lets owners and coordinators edit volunteers, and only owners invite', () => {
+     expect(can('coordinator', 'volunteers.write')).toBe(true);
+     expect(can('viewer', 'volunteers.write')).toBe(false);
+     expect(can('viewer', 'volunteers.read')).toBe(true);
+     expect(can('coordinator', 'members.invite')).toBe(false);
+-    expect(can('coordinator', 'activityLog.read')).toBe(false);
+-    expect(can('owner', 'activityLog.read')).toBe(true);
+   });
+ });
+ 
+diff --git a/packages/contracts/src/permissions.ts b/packages/contracts/src/permissions.ts
+index f3eaa56..3b59f67 100755
+--- a/packages/contracts/src/permissions.ts
++++ b/packages/contracts/src/permissions.ts
+@@ -10,7 +10,6 @@ export const permissions = {
+   'volunteers.delete': editors,
+   'members.read': everyone,
+   'members.invite': ['owner'],
+-  'activityLog.read': ['owner'],
+   'activities.read': everyone,
+   'activities.write': editors,
+ } as const satisfies Record<string, readonly Role[]>;
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index c746139..6825cc3 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -91,27 +91,6 @@ export type InvitationLookup = z.infer<typeof InvitationLookup>;
+ export const AcceptInvitationInput = z.object({ name: Name, password: Password });
+ export type AcceptInvitationInput = z.infer<typeof AcceptInvitationInput>;
+ 
+-// --- Activity log (who changed what) ----------------------------------------------------------
+-
+-export const LogAction = z.enum(['created', 'updated', 'deleted']);
+-export type LogAction = z.infer<typeof LogAction>;
+-
+-export const FieldChange = z.object({ field: z.string(), from: z.string().nullable(), to: z.string().nullable() });
+-export type FieldChange = z.infer<typeof FieldChange>;
+-
+-export const LogEntry = z.object({
+-  id: Id,
+-  action: LogAction,
+-  volunteerName: z.string(),
+-  actorName: z.string(),
+-  at: Timestamp,
+-  changes: z.array(FieldChange),
+-});
+-export type LogEntry = z.infer<typeof LogEntry>;
+-
+-export const ActivityLog = z.object({ items: z.array(LogEntry) });
+-export type ActivityLog = z.infer<typeof ActivityLog>;
+-
+ // --- Activities (events volunteers take part in) ----------------------------------------------
+ 
+ export const ActivityInput = z.object({

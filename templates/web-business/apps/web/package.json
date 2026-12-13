@@ -1,0 +1,33 @@
+{
+  "name": "@app/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@joistkit/ds-components": "file:../../vendor/design-system/joistkit-ds-components-0.2.1.tgz",
+    "@joistkit/ds-patterns": "file:../../vendor/design-system/joistkit-ds-patterns-0.2.1.tgz",
+    "@joistkit/ds-tokens": "file:../../vendor/design-system/joistkit-ds-tokens-0.2.1.tgz",
+    "@joistkit/web-primitives": "file:../../vendor/joistkit/joistkit-web-primitives-0.2.0.tgz",
+    "@tanstack/react-query": "5.104.5",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3",
+    "vite": "8.3.4"
+  }
+}

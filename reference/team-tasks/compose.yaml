@@ -1,0 +1,44 @@
+# `docker compose up -d --build` starts the app, its database and a local mail catcher (Mailpit,
+# spec 006). The app port is published; Mailpit's web and HTTP API are published on 127.0.0.1 only,
+# for the end-to-end tests; the database and SMTP are reachable from the app container only (FR-018).
+# No email leaves the machine: Mailpit keeps every message.
+name: team-tasks
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    environment:
+      # Local placeholder credentials, not secrets: the database is never published by this file.
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Team tasks <no-reply@team-tasks.invalid>
+      APP_URL: http://localhost:${APP_PORT:-3000}
+    ports:
+      - ${APP_PORT:-3000}:3000
+
+  mailpit:
+    image: axllent/mailpit:v1.29.6@sha256:0b5c5f7ffd3c93474baa7fd3869c1462e5a3d03256ed0933dfc0e7d81d794036
+    ports:
+      - 127.0.0.1:${MAILPIT_PORT:-58025}:8025
+
+volumes:
+  db-data:

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Joistkit does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, do not use this form: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of commands or code that shows the problem.
+      placeholder: |
+        1. joist new my-app --profile web-business
+        2. cd my-app && pnpm install
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Error messages or the relevant part of `.joist/verify-report.md`. Remove any secrets.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Node.js, pnpm, the OS, and the template version (`templateVersion` in the app's `joist.checks.json`).
+    validations:
+      required: true

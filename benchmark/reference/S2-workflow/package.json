@@ -1,0 +1,22 @@
+{
+  "name": "auction-house",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:contracts": "pnpm --filter @app/contracts build",
+    "gen:api": "pnpm build:contracts && pnpm --filter @app/contracts gen:openapi && pnpm --filter @app/api-codegen gen",
+    "typecheck": "pnpm build:contracts && pnpm -r --filter=!@app/contracts typecheck",
+    "test": "vitest run",
+    "build": "pnpm -r build",
+    "db:generate": "pnpm --filter @app/server db:generate"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.1",
+    "typescript": "7.0.2",
+    "vitest": "5.0.3"
+  }
+}

@@ -1,0 +1,2 @@
+T10 starts from the S1 reference itself: the phone is optional free text (the original field).
+The change is benchmark/tasks/T10/reference.patch.

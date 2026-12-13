@@ -1,0 +1,26 @@
+# Hosted CI: the same sequence as local CI, by calling scripts/ci.sh (FR-021).
+# Actions are pinned by commit SHA.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # The security scan's tool is not an npm package: install it at the version joist.checks.json pins.
+      - run: pipx install "semgrep==$(node -p "require('./joist.checks.json').tools.semgrep.requires")"
+      - run: bash scripts/ci.sh

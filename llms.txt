@@ -1,0 +1,25 @@
+# Joistkit
+
+> A toolkit for full-stack TypeScript business apps built with coding agents: an app template,
+> composition primitives, a design system, and architecture checks that one command (`joist
+> verify`) runs and reports on. v1 is in progress.
+
+## Docs
+
+- [README](README.md): what Joistkit is, quickstart, features, architecture
+- [Getting started](docs/getting-started.md): create an app, check it, run it, verify it
+- [Concepts](docs/concepts.md): modules, operations, primitives, design system, architecture rules, verify
+- [CLI reference](docs/cli.md): `joist new` and `joist verify`
+- [The spec-driven flow](docs/spec-driven-flow.md): GitHub Spec Kit steps and how work is recorded
+- [FAQ](docs/faq.md)
+
+## Contributing
+
+- [CONTRIBUTING](CONTRIBUTING.md): setup, tests, rules, commits and pull requests
+- [AGENTS](AGENTS.md): for coding agents: build, test, where the rules live, the Spec Kit flow, pull requests
+- [Roadmap](specs/001-v1-roadmap/spec.md): the v1 specs and their status
+
+## Optional
+
+- [Reference app](reference/team-tasks/README.md): sign-up, organizations, roles and invitations built on Joistkit
+- [Template](templates/web-business/README.md): the app shell that `joist new` copies

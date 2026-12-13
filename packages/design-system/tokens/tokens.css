@@ -1,0 +1,24 @@
+/*
+ * Joistkit design-system starter tokens (spec 003, contracts/design-system-packages.md).
+ * Semantic names only: apps use these through Tailwind utilities (bg-surface, text-muted, ...) and
+ * never hard-code colors (lint rule ds/no-hex-color). Import after `@import "tailwindcss";`.
+ * This starter set is replaced, not grown, when the design-system project ships (constitution v1.2.0).
+ */
+@theme {
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f5f7;
+  --color-text: #1b1f24;
+  --color-muted: #5b6573;
+  --color-border: #d9dde3;
+  --color-primary: #1d4ed8;
+  --color-primary-contrast: #ffffff;
+  --color-success: #15803d;
+  --color-success-surface: #e8f5ec;
+  --color-danger: #b91c1c;
+  --color-danger-surface: #fbeaea;
+
+  --font-sans: system-ui, "Segoe UI", "Noto Sans", "Noto Sans Arabic", "Tahoma", sans-serif;
+
+  --radius-control: 0.375rem;
+  --radius-panel: 0.75rem;
+}

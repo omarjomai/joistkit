@@ -1,0 +1,1565 @@
+diff --git a/README.md b/README.md
+index f766c42..ad10d7a 100755
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Association back office
+ 
+-Volunteers, activities and team members of a non-profit association. Each association signs up
+-for its own private space; its owner invites colleagues as coordinators or viewers.
++Volunteers and activities of a non-profit association. Each association signs up for its own
++private space, used by its owner.
+ 
+ ## Run
+ 
+diff --git a/apps/server/drizzle/0000_little_microchip.sql b/apps/server/drizzle/0000_amused_mysterio.sql
+similarity index 77%
+rename from apps/server/drizzle/0000_little_microchip.sql
+rename to apps/server/drizzle/0000_amused_mysterio.sql
+index fd34943..629a392 100755
+--- a/apps/server/drizzle/0000_little_microchip.sql
++++ b/apps/server/drizzle/0000_amused_mysterio.sql
+@@ -17,22 +17,6 @@ CREATE TABLE "activity_volunteers" (
+ 	CONSTRAINT "activity_volunteers_activity_id_volunteer_id_pk" PRIMARY KEY("activity_id","volunteer_id")
+ );
+ --> statement-breakpoint
+-CREATE TABLE "invitations" (
+-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+-	"organization_id" uuid NOT NULL,
+-	"email" text NOT NULL,
+-	"role" text NOT NULL,
+-	"token_hash" text NOT NULL,
+-	"invited_by_id" uuid NOT NULL,
+-	"status" text DEFAULT 'pending' NOT NULL,
+-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+-	"expires_at" timestamp with time zone NOT NULL,
+-	"accepted_at" timestamp with time zone,
+-	CONSTRAINT "invitations_token_hash_unique" UNIQUE("token_hash"),
+-	CONSTRAINT "invitations_role_check" CHECK ("invitations"."role" in ('coordinator', 'viewer')),
+-	CONSTRAINT "invitations_status_check" CHECK ("invitations"."status" in ('pending', 'accepted', 'revoked'))
+-);
+---> statement-breakpoint
+ CREATE TABLE "organizations" (
+ 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+ 	"name" text NOT NULL,
+@@ -85,14 +69,11 @@ CREATE TABLE "volunteers" (
+ ALTER TABLE "activities" ADD CONSTRAINT "activities_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "activity_volunteers" ADD CONSTRAINT "activity_volunteers_activity_id_activities_id_fk" FOREIGN KEY ("activity_id") REFERENCES "public"."activities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "activity_volunteers" ADD CONSTRAINT "activity_volunteers_volunteer_id_volunteers_id_fk" FOREIGN KEY ("volunteer_id") REFERENCES "public"."volunteers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-ALTER TABLE "invitations" ADD CONSTRAINT "invitations_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-ALTER TABLE "invitations" ADD CONSTRAINT "invitations_invited_by_id_users_id_fk" FOREIGN KEY ("invited_by_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "volunteer_log" ADD CONSTRAINT "volunteer_log_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "volunteers" ADD CONSTRAINT "volunteers_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ CREATE INDEX "activities_organization_idx" ON "activities" USING btree ("organization_id");--> statement-breakpoint
+-CREATE INDEX "invitations_organization_idx" ON "invitations" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "users_organization_idx" ON "users" USING btree ("organization_id");--> statement-breakpoint
+ CREATE INDEX "volunteer_log_organization_at_idx" ON "volunteer_log" USING btree ("organization_id","at");--> statement-breakpoint
+ CREATE INDEX "volunteers_organization_idx" ON "volunteers" USING btree ("organization_id");
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/0000_snapshot.json b/apps/server/drizzle/meta/0000_snapshot.json
+index b0bc06b..95612bf 100755
+--- a/apps/server/drizzle/meta/0000_snapshot.json
++++ b/apps/server/drizzle/meta/0000_snapshot.json
+@@ -1,5 +1,5 @@
+ {
+-  "id": "a7afb172-0ea6-484d-9588-70efa359c727",
++  "id": "1d95c755-7fd3-4815-8d9d-67fd345bbeef",
+   "prevId": "00000000-0000-0000-0000-000000000000",
+   "version": "7",
+   "dialect": "postgresql",
+@@ -170,142 +170,6 @@
+       "checkConstraints": {},
+       "isRLSEnabled": false
+     },
+-    "public.invitations": {
+-      "name": "invitations",
+-      "schema": "",
+-      "columns": {
+-        "id": {
+-          "name": "id",
+-          "type": "uuid",
+-          "primaryKey": true,
+-          "notNull": true,
+-          "default": "gen_random_uuid()"
+-        },
+-        "organization_id": {
+-          "name": "organization_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "email": {
+-          "name": "email",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "role": {
+-          "name": "role",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "token_hash": {
+-          "name": "token_hash",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "invited_by_id": {
+-          "name": "invited_by_id",
+-          "type": "uuid",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "status": {
+-          "name": "status",
+-          "type": "text",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "'pending'"
+-        },
+-        "created_at": {
+-          "name": "created_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": "now()"
+-        },
+-        "expires_at": {
+-          "name": "expires_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": true
+-        },
+-        "accepted_at": {
+-          "name": "accepted_at",
+-          "type": "timestamp with time zone",
+-          "primaryKey": false,
+-          "notNull": false
+-        }
+-      },
+-      "indexes": {
+-        "invitations_organization_idx": {
+-          "name": "invitations_organization_idx",
+-          "columns": [
+-            {
+-              "expression": "organization_id",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            }
+-          ],
+-          "isUnique": false,
+-          "concurrently": false,
+-          "method": "btree",
+-          "with": {}
+-        }
+-      },
+-      "foreignKeys": {
+-        "invitations_organization_id_organizations_id_fk": {
+-          "name": "invitations_organization_id_organizations_id_fk",
+-          "tableFrom": "invitations",
+-          "tableTo": "organizations",
+-          "columnsFrom": [
+-            "organization_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        },
+-        "invitations_invited_by_id_users_id_fk": {
+-          "name": "invitations_invited_by_id_users_id_fk",
+-          "tableFrom": "invitations",
+-          "tableTo": "users",
+-          "columnsFrom": [
+-            "invited_by_id"
+-          ],
+-          "columnsTo": [
+-            "id"
+-          ],
+-          "onDelete": "cascade",
+-          "onUpdate": "no action"
+-        }
+-      },
+-      "compositePrimaryKeys": {},
+-      "uniqueConstraints": {
+-        "invitations_token_hash_unique": {
+-          "name": "invitations_token_hash_unique",
+-          "nullsNotDistinct": false,
+-          "columns": [
+-            "token_hash"
+-          ]
+-        }
+-      },
+-      "policies": {},
+-      "checkConstraints": {
+-        "invitations_role_check": {
+-          "name": "invitations_role_check",
+-          "value": "\"invitations\".\"role\" in ('coordinator', 'viewer')"
+-        },
+-        "invitations_status_check": {
+-          "name": "invitations_status_check",
+-          "value": "\"invitations\".\"status\" in ('pending', 'accepted', 'revoked')"
+-        }
+-      },
+-      "isRLSEnabled": false
+-    },
+     "public.organizations": {
+       "name": "organizations",
+       "schema": "",
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index 06a0628..524b9dc 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -5,8 +5,8 @@
+     {
+       "idx": 0,
+       "version": "7",
+-      "when": 1792434793448,
+-      "tag": "0000_little_microchip",
++      "when": 1796718535555,
++      "tag": "0000_amused_mysterio",
+       "breakpoints": true
+     }
+   ]
+diff --git a/apps/server/src/common/secrets.ts b/apps/server/src/common/secrets.ts
+index c0a1580..78d039b 100755
+--- a/apps/server/src/common/secrets.ts
++++ b/apps/server/src/common/secrets.ts
+@@ -1,4 +1,4 @@
+-// Passwords, session tokens and invitation tokens. Only hashes are stored.
++// Passwords and session tokens. Only hashes are stored.
+ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+ import { promisify } from 'node:util';
+ 
+@@ -20,7 +20,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
+   return timingSafeEqual(actual, expected);
+ }
+ 
+-/** A random token for a cookie or a link, and the hash that is stored. */
++/** A random token for a cookie, and the hash that is stored. */
+ export function newToken(): { token: string; hash: string } {
+   const token = randomBytes(32).toString('base64url');
+   return { token, hash: hashToken(token) };
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index 70aa705..af4d88f 100755
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -49,28 +49,6 @@ export const volunteers = pgTable(
+   (t) => [index('volunteers_organization_idx').on(t.organizationId), check('volunteers_status_check', sql`${t.status} in ('active', 'inactive')`)],
+ );
+ 
+-export const invitations = pgTable(
+-  'invitations',
+-  {
+-    id: uuid('id').primaryKey().defaultRandom(),
+-    organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+-    email: text('email').notNull(),
+-    role: text('role', { enum: ['coordinator', 'viewer'] }).notNull(),
+-    /** SHA-256 of the token sent by email. */
+-    tokenHash: text('token_hash').notNull().unique(),
+-    invitedById: uuid('invited_by_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+-    status: text('status', { enum: ['pending', 'accepted', 'revoked'] }).notNull().default('pending'),
+-    createdAt: createdAt(),
+-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+-    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }),
+-  },
+-  (t) => [
+-    index('invitations_organization_idx').on(t.organizationId),
+-    check('invitations_role_check', sql`${t.role} in ('coordinator', 'viewer')`),
+-    check('invitations_status_check', sql`${t.status} in ('pending', 'accepted', 'revoked')`),
+-  ],
+-);
+-
+ /** Who changed which volunteer. Names are copied so entries survive deletions. */
+ export const volunteerLog = pgTable(
+   'volunteer_log',
+diff --git a/apps/server/src/members/invitation-state.test.ts b/apps/server/src/members/invitation-state.test.ts
+deleted file mode 100755
+index 62b18ce..0000000
+--- a/apps/server/src/members/invitation-state.test.ts
++++ /dev/null
+@@ -1,18 +0,0 @@
+-import { describe, expect, it } from 'vitest';
+-import { invitationExpiry, invitationState } from './invitation-state.js';
+-
+-const sentAt = new Date('2026-10-01T10:00:00Z');
+-const pending = { status: 'pending' as const, expiresAt: invitationExpiry(sentAt) };
+-
+-describe('invitationState', () => {
+-  it('is valid for 7 days after sending', () => {
+-    expect(invitationState(pending, new Date('2026-10-08T09:59:59Z'))).toBe('valid');
+-    expect(invitationState(pending, new Date('2026-10-08T10:00:00Z'))).toBe('expired');
+-  });
+-
+-  it('expires once used or revoked, and for unknown links', () => {
+-    expect(invitationState({ ...pending, status: 'accepted' }, sentAt)).toBe('expired');
+-    expect(invitationState({ ...pending, status: 'revoked' }, sentAt)).toBe('expired');
+-    expect(invitationState(undefined, sentAt)).toBe('expired');
+-  });
+-});
+diff --git a/apps/server/src/members/invitation-state.ts b/apps/server/src/members/invitation-state.ts
+deleted file mode 100755
+index 623109d..0000000
+--- a/apps/server/src/members/invitation-state.ts
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// An invitation link works once, until it is revoked, and for 7 days.
+-export const INVITATION_DAYS = 7;
+-
+-export interface InvitationLike {
+-  status: 'pending' | 'accepted' | 'revoked';
+-  expiresAt: Date;
+-}
+-
+-export function invitationState(invitation: InvitationLike | undefined, now: Date): 'valid' | 'expired' {
+-  if (!invitation || invitation.status !== 'pending') return 'expired';
+-  return invitation.expiresAt.getTime() > now.getTime() ? 'valid' : 'expired';
+-}
+-
+-export const invitationExpiry = (now: Date): Date => new Date(now.getTime() + INVITATION_DAYS * 24 * 3600 * 1000);
+diff --git a/apps/server/src/members/members.controller.ts b/apps/server/src/members/members.controller.ts
+index b8fc3f0..17167cc 100755
+--- a/apps/server/src/members/members.controller.ts
++++ b/apps/server/src/members/members.controller.ts
+@@ -1,47 +1,15 @@
+-import { api, type AcceptInvitationInput, type Invitation, type InvitationLookup, type InviteInput, type Me, type MembersOverview } from '@app/contracts';
+-import { Body, Controller, Inject, Param, Res } from '@nestjs/common';
+-import type { Response } from 'express';
+-import { CurrentAuth, setSessionCookie, type AuthContext } from '../common/auth.js';
++import type { MembersOverview } from '@app/contracts';
++import { Controller } from '@nestjs/common';
++import { CurrentAuth, type AuthContext } from '../common/auth.js';
+ import { Op } from '../common/operation.js';
+-import { IdPipe, ZodPipe } from '../common/validation.js';
+-import { CONFIG, type Config } from '../config.js';
+ import { MembersService } from './members.service.js';
+ 
+ @Controller()
+ export class MembersController {
+-  constructor(
+-    private readonly members: MembersService,
+-    @Inject(CONFIG) private readonly config: Config,
+-  ) {}
++  constructor(private readonly members: MembersService) {}
+ 
+   @Op('members')
+   overview(@CurrentAuth() auth: AuthContext): Promise<MembersOverview> {
+     return this.members.overview(auth);
+   }
+-
+-  @Op('invite')
+-  invite(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(api.invite.body)) input: InviteInput): Promise<Invitation> {
+-    return this.members.invite(auth, input);
+-  }
+-
+-  @Op('revokeInvitation')
+-  revoke(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string): Promise<void> {
+-    return this.members.revoke(auth, id);
+-  }
+-
+-  @Op('lookupInvitation')
+-  lookup(@Param('token') token: string): Promise<InvitationLookup> {
+-    return this.members.lookup(token);
+-  }
+-
+-  @Op('acceptInvitation')
+-  async accept(
+-    @Param('token') token: string,
+-    @Body(new ZodPipe(api.acceptInvitation.body)) input: AcceptInvitationInput,
+-    @Res({ passthrough: true }) res: Response,
+-  ): Promise<Me> {
+-    const { me, token: sessionToken } = await this.members.accept(token, input);
+-    setSessionCookie(res, sessionToken, this.config.appBaseUrl.startsWith('https://'));
+-    return me;
+-  }
+ }
+diff --git a/apps/server/src/members/members.service.ts b/apps/server/src/members/members.service.ts
+index 2b1c84c..f4f7639 100755
+--- a/apps/server/src/members/members.service.ts
++++ b/apps/server/src/members/members.service.ts
+@@ -1,32 +1,13 @@
+-import { roleLabels, type AcceptInvitationInput, type Invitation, type InvitationLookup, type InviteInput, type MembersOverview } from '@app/contracts';
+-import { GoneException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+-import { and, asc, desc, eq, gt } from 'drizzle-orm';
++import type { MembersOverview } from '@app/contracts';
++import { Injectable } from '@nestjs/common';
++import { asc, eq } from 'drizzle-orm';
+ import type { AuthContext } from '../common/auth.js';
+-import { MailService } from '../common/mail.js';
+-import { hashPassword, hashToken, newToken } from '../common/secrets.js';
+-import { CONFIG, type Config } from '../config.js';
+-import { assertEmailFree, openSession, toMe, type SignedIn } from '../auth/auth.service.js';
+ import { InjectDb, type Database } from '../db/database.js';
+-import { invitations, organizations, users } from '../db/schema.js';
+-import { invitationExpiry, invitationState } from './invitation-state.js';
+-
+-type InvitationRow = typeof invitations.$inferSelect;
+-
+-const toInvitation = (row: InvitationRow): Invitation => ({
+-  id: row.id,
+-  email: row.email,
+-  role: row.role,
+-  createdAt: row.createdAt.toISOString(),
+-  expiresAt: row.expiresAt.toISOString(),
+-});
++import { users } from '../db/schema.js';
+ 
+ @Injectable()
+ export class MembersService {
+-  constructor(
+-    @InjectDb() private readonly db: Database,
+-    private readonly mail: MailService,
+-    @Inject(CONFIG) private readonly config: Config,
+-  ) {}
++  constructor(@InjectDb() private readonly db: Database) {}
+ 
+   async overview(auth: AuthContext): Promise<MembersOverview> {
+     const members = await this.db
+@@ -34,87 +15,6 @@ export class MembersService {
+       .from(users)
+       .where(eq(users.organizationId, auth.organizationId))
+       .orderBy(asc(users.name));
+-    const pending = await this.db
+-      .select()
+-      .from(invitations)
+-      .where(and(eq(invitations.organizationId, auth.organizationId), eq(invitations.status, 'pending'), gt(invitations.expiresAt, new Date())))
+-      .orderBy(desc(invitations.createdAt));
+-    return { members, invitations: pending.map(toInvitation) };
+-  }
+-
+-  async invite(auth: AuthContext, input: InviteInput): Promise<Invitation> {
+-    await assertEmailFree(this.db, input.email);
+-    const { token, hash } = newToken();
+-    const row = await this.db.transaction(async (tx) => {
+-      // A new invitation replaces any earlier pending one for the same address.
+-      await tx
+-        .update(invitations)
+-        .set({ status: 'revoked' })
+-        .where(and(eq(invitations.organizationId, auth.organizationId), eq(invitations.email, input.email), eq(invitations.status, 'pending')));
+-      const [created] = await tx
+-        .insert(invitations)
+-        .values({ organizationId: auth.organizationId, email: input.email, role: input.role, tokenHash: hash, invitedById: auth.userId, expiresAt: invitationExpiry(new Date()) })
+-        .returning();
+-      return created!;
+-    });
+-    const link = `${this.config.appBaseUrl}/invitations/${token}`;
+-    await this.mail.send(
+-      input.email,
+-      `You are invited to join ${auth.organizationName}`,
+-      [
+-        `${auth.name} invited you to join ${auth.organizationName} as ${roleLabels[input.role]}.`,
+-        '',
+-        `Accept the invitation: ${link}`,
+-        '',
+-        'The link works once and expires in 7 days.',
+-      ].join('\n'),
+-    );
+-    return toInvitation(row);
+-  }
+-
+-  async revoke(auth: AuthContext, id: string): Promise<void> {
+-    const revoked = await this.db
+-      .update(invitations)
+-      .set({ status: 'revoked' })
+-      .where(and(eq(invitations.id, id), eq(invitations.organizationId, auth.organizationId), eq(invitations.status, 'pending')))
+-      .returning({ id: invitations.id });
+-    if (!revoked.length) throw new NotFoundException('Not found');
+-  }
+-
+-  async lookup(token: string): Promise<InvitationLookup> {
+-    const [row] = await this.db
+-      .select({ invitation: invitations, organizationName: organizations.name })
+-      .from(invitations)
+-      .innerJoin(organizations, eq(organizations.id, invitations.organizationId))
+-      .where(eq(invitations.tokenHash, hashToken(token)))
+-      .limit(1);
+-    if (!row || invitationState(row.invitation, new Date()) === 'expired') return { status: 'expired' };
+-    return { status: 'valid', organizationName: row.organizationName, email: row.invitation.email, role: row.invitation.role };
+-  }
+-
+-  async accept(token: string, input: AcceptInvitationInput): Promise<SignedIn> {
+-    const passwordHash = await hashPassword(input.password);
+-    return this.db.transaction(async (tx) => {
+-      const [row] = await tx
+-        .select({ invitation: invitations, organizationName: organizations.name })
+-        .from(invitations)
+-        .innerJoin(organizations, eq(organizations.id, invitations.organizationId))
+-        .where(eq(invitations.tokenHash, hashToken(token)))
+-        .limit(1)
+-        .for('update', { of: invitations });
+-      if (!row || invitationState(row.invitation, new Date()) === 'expired') throw new GoneException('Invitation expired');
+-      const { invitation } = row;
+-      await assertEmailFree(tx, invitation.email);
+-      const [user] = await tx
+-        .insert(users)
+-        .values({ organizationId: invitation.organizationId, name: input.name, email: invitation.email, passwordHash, role: invitation.role })
+-        .returning();
+-      await tx.update(invitations).set({ status: 'accepted', acceptedAt: new Date() }).where(eq(invitations.id, invitation.id));
+-      const sessionToken = await openSession(tx, user!.id);
+-      return {
+-        token: sessionToken,
+-        me: toMe({ userId: user!.id, name: user!.name, email: user!.email, role: user!.role, organizationId: invitation.organizationId, organizationName: row.organizationName }),
+-      };
+-    });
++    return { members };
+   }
+ }
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index b4f3025..fb7fbb8 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -886,7 +886,7 @@
+     "/api/members": {
+       "get": {
+         "operationId": "members",
+-        "summary": "Members and pending invitations",
++        "summary": "Members of the association",
+         "responses": {
+           "200": {
+             "description": "OK",
+@@ -928,377 +928,10 @@
+                         ],
+                         "additionalProperties": false
+                       }
+-                    },
+-                    "invitations": {
+-                      "type": "array",
+-                      "items": {
+-                        "type": "object",
+-                        "properties": {
+-                          "id": {
+-                            "type": "string",
+-                            "format": "uuid",
+-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                          },
+-                          "email": {
+-                            "type": "string"
+-                          },
+-                          "role": {
+-                            "type": "string",
+-                            "enum": [
+-                              "coordinator",
+-                              "viewer"
+-                            ]
+-                          },
+-                          "createdAt": {
+-                            "type": "string",
+-                            "format": "date-time",
+-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+-                          },
+-                          "expiresAt": {
+-                            "type": "string",
+-                            "format": "date-time",
+-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+-                          }
+-                        },
+-                        "required": [
+-                          "id",
+-                          "email",
+-                          "role",
+-                          "createdAt",
+-                          "expiresAt"
+-                        ],
+-                        "additionalProperties": false
+-                      }
+-                    }
+-                  },
+-                  "required": [
+-                    "members",
+-                    "invitations"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/invitations": {
+-      "post": {
+-        "operationId": "invite",
+-        "summary": "Invite a member by email",
+-        "requestBody": {
+-          "required": true,
+-          "content": {
+-            "application/json": {
+-              "schema": {
+-                "type": "object",
+-                "properties": {
+-                  "email": {
+-                    "type": "string",
+-                    "maxLength": 254,
+-                    "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+-                  },
+-                  "role": {
+-                    "type": "string",
+-                    "enum": [
+-                      "coordinator",
+-                      "viewer"
+-                    ]
+-                  }
+-                },
+-                "required": [
+-                  "email",
+-                  "role"
+-                ]
+-              }
+-            }
+-          }
+-        },
+-        "responses": {
+-          "201": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "id": {
+-                      "type": "string",
+-                      "format": "uuid",
+-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                    },
+-                    "email": {
+-                      "type": "string"
+-                    },
+-                    "role": {
+-                      "type": "string",
+-                      "enum": [
+-                        "coordinator",
+-                        "viewer"
+-                      ]
+-                    },
+-                    "createdAt": {
+-                      "type": "string",
+-                      "format": "date-time",
+-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+-                    },
+-                    "expiresAt": {
+-                      "type": "string",
+-                      "format": "date-time",
+-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+-                    }
+-                  },
+-                  "required": [
+-                    "id",
+-                    "email",
+-                    "role",
+-                    "createdAt",
+-                    "expiresAt"
+-                  ],
+-                  "additionalProperties": false
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/invitations/{id}": {
+-      "delete": {
+-        "operationId": "revokeInvitation",
+-        "summary": "Revoke a pending invitation",
+-        "parameters": [
+-          {
+-            "name": "id",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "204": {
+-            "description": "No content"
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/invitations/by-token/{token}": {
+-      "get": {
+-        "operationId": "lookupInvitation",
+-        "summary": "What an invitation link shows",
+-        "security": [],
+-        "parameters": [
+-          {
+-            "name": "token",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "200": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "oneOf": [
+-                    {
+-                      "type": "object",
+-                      "properties": {
+-                        "status": {
+-                          "type": "string",
+-                          "const": "valid"
+-                        },
+-                        "organizationName": {
+-                          "type": "string"
+-                        },
+-                        "email": {
+-                          "type": "string"
+-                        },
+-                        "role": {
+-                          "type": "string",
+-                          "enum": [
+-                            "coordinator",
+-                            "viewer"
+-                          ]
+-                        }
+-                      },
+-                      "required": [
+-                        "status",
+-                        "organizationName",
+-                        "email",
+-                        "role"
+-                      ],
+-                      "additionalProperties": false
+-                    },
+-                    {
+-                      "type": "object",
+-                      "properties": {
+-                        "status": {
+-                          "type": "string",
+-                          "const": "expired"
+-                        }
+-                      },
+-                      "required": [
+-                        "status"
+-                      ],
+-                      "additionalProperties": false
+-                    }
+-                  ]
+-                }
+-              }
+-            }
+-          },
+-          "default": {
+-            "description": "Error",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/ApiError"
+-                }
+-              }
+-            }
+-          }
+-        }
+-      }
+-    },
+-    "/api/invitations/by-token/{token}/accept": {
+-      "post": {
+-        "operationId": "acceptInvitation",
+-        "summary": "Accept an invitation",
+-        "security": [],
+-        "parameters": [
+-          {
+-            "name": "token",
+-            "in": "path",
+-            "required": true,
+-            "schema": {
+-              "type": "string"
+-            }
+-          }
+-        ],
+-        "requestBody": {
+-          "required": true,
+-          "content": {
+-            "application/json": {
+-              "schema": {
+-                "type": "object",
+-                "properties": {
+-                  "name": {
+-                    "type": "string",
+-                    "minLength": 1,
+-                    "maxLength": 120
+-                  },
+-                  "password": {
+-                    "type": "string",
+-                    "minLength": 8,
+-                    "maxLength": 200
+-                  }
+-                },
+-                "required": [
+-                  "name",
+-                  "password"
+-                ]
+-              }
+-            }
+-          }
+-        },
+-        "responses": {
+-          "201": {
+-            "description": "OK",
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "type": "object",
+-                  "properties": {
+-                    "user": {
+-                      "type": "object",
+-                      "properties": {
+-                        "id": {
+-                          "type": "string",
+-                          "format": "uuid",
+-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                        },
+-                        "name": {
+-                          "type": "string"
+-                        },
+-                        "email": {
+-                          "type": "string"
+-                        }
+-                      },
+-                      "required": [
+-                        "id",
+-                        "name",
+-                        "email"
+-                      ],
+-                      "additionalProperties": false
+-                    },
+-                    "organization": {
+-                      "type": "object",
+-                      "properties": {
+-                        "id": {
+-                          "type": "string",
+-                          "format": "uuid",
+-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+-                        },
+-                        "name": {
+-                          "type": "string"
+-                        }
+-                      },
+-                      "required": [
+-                        "id",
+-                        "name"
+-                      ],
+-                      "additionalProperties": false
+-                    },
+-                    "role": {
+-                      "type": "string",
+-                      "enum": [
+-                        "owner",
+-                        "coordinator",
+-                        "viewer"
+-                      ]
+                     }
+                   },
+                   "required": [
+-                    "user",
+-                    "organization",
+-                    "role"
++                    "members"
+                   ],
+                   "additionalProperties": false
+                 }
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 615fe5f..00c111d 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -116,7 +116,7 @@ export interface paths {
+             path?: never;
+             cookie?: never;
+         };
+-        /** Members and pending invitations */
++        /** Members of the association */
+         get: operations["members"];
+         put?: never;
+         post?: never;
+@@ -126,74 +126,6 @@ export interface paths {
+         patch?: never;
+         trace?: never;
+     };
+-    "/api/invitations": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        get?: never;
+-        put?: never;
+-        /** Invite a member by email */
+-        post: operations["invite"];
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+-    "/api/invitations/{id}": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        get?: never;
+-        put?: never;
+-        post?: never;
+-        /** Revoke a pending invitation */
+-        delete: operations["revokeInvitation"];
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+-    "/api/invitations/by-token/{token}": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        /** What an invitation link shows */
+-        get: operations["lookupInvitation"];
+-        put?: never;
+-        post?: never;
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+-    "/api/invitations/by-token/{token}/accept": {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        get?: never;
+-        put?: never;
+-        /** Accept an invitation */
+-        post: operations["acceptInvitation"];
+-        delete?: never;
+-        options?: never;
+-        head?: never;
+-        patch?: never;
+-        trace?: never;
+-    };
+     "/api/activity-log": {
+         parameters: {
+             query?: never;
+@@ -722,186 +654,6 @@ export interface operations {
+                             /** @enum {string} */
+                             role: "owner" | "coordinator" | "viewer";
+                         }[];
+-                        invitations: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            email: string;
+-                            /** @enum {string} */
+-                            role: "coordinator" | "viewer";
+-                            /** Format: date-time */
+-                            createdAt: string;
+-                            /** Format: date-time */
+-                            expiresAt: string;
+-                        }[];
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    invite: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path?: never;
+-            cookie?: never;
+-        };
+-        requestBody: {
+-            content: {
+-                "application/json": {
+-                    email: string;
+-                    /** @enum {string} */
+-                    role: "coordinator" | "viewer";
+-                };
+-            };
+-        };
+-        responses: {
+-            /** @description OK */
+-            201: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** Format: uuid */
+-                        id: string;
+-                        email: string;
+-                        /** @enum {string} */
+-                        role: "coordinator" | "viewer";
+-                        /** Format: date-time */
+-                        createdAt: string;
+-                        /** Format: date-time */
+-                        expiresAt: string;
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    revokeInvitation: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                id: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description No content */
+-            204: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content?: never;
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    lookupInvitation: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                token: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody?: never;
+-        responses: {
+-            /** @description OK */
+-            200: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        /** @constant */
+-                        status: "valid";
+-                        organizationName: string;
+-                        email: string;
+-                        /** @enum {string} */
+-                        role: "coordinator" | "viewer";
+-                    } | {
+-                        /** @constant */
+-                        status: "expired";
+-                    };
+-                };
+-            };
+-            /** @description Error */
+-            default: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": components["schemas"]["ApiError"];
+-                };
+-            };
+-        };
+-    };
+-    acceptInvitation: {
+-        parameters: {
+-            query?: never;
+-            header?: never;
+-            path: {
+-                token: string;
+-            };
+-            cookie?: never;
+-        };
+-        requestBody: {
+-            content: {
+-                "application/json": {
+-                    name: string;
+-                    password: string;
+-                };
+-            };
+-        };
+-        responses: {
+-            /** @description OK */
+-            201: {
+-                headers: {
+-                    [name: string]: unknown;
+-                };
+-                content: {
+-                    "application/json": {
+-                        user: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            name: string;
+-                            email: string;
+-                        };
+-                        organization: {
+-                            /** Format: uuid */
+-                            id: string;
+-                            name: string;
+-                        };
+-                        /** @enum {string} */
+-                        role: "owner" | "coordinator" | "viewer";
+                     };
+                 };
+             };
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 593ec18..0c81d96 100755
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client';
+ import { BrowserRouter, Route, Routes } from 'react-router';
+ import { Layout } from './components/Layout';
+ import { NotFound } from './components/ui';
+-import { AcceptInvitation, Landing, SignIn, SignUp } from './pages/account';
++import { Landing, SignIn, SignUp } from './pages/account';
+ import { ActivityDetail, ActivityFormPage, ActivityList } from './pages/activities';
+ import { ActivityLogPage } from './pages/activity-log';
+-import { InviteMember, Members } from './pages/members';
++import { Members } from './pages/members';
+ import { VolunteerDetail, VolunteerForm, VolunteerList } from './pages/volunteers';
+ import { RequirePermission, RequireSession } from './session';
+ import './styles.css';
+@@ -20,7 +20,6 @@ function App() {
+       <Route path="/" element={<Landing />} />
+       <Route path="/signup" element={<SignUp />} />
+       <Route path="/signin" element={<SignIn />} />
+-      <Route path="/invitations/:token" element={<AcceptInvitation />} />
+       <Route
+         element={
+           <RequireSession>
+@@ -37,7 +36,6 @@ function App() {
+         <Route path="/activities/:id" element={<ActivityDetail />} />
+         <Route path="/activities/:id/edit" element={<RequirePermission permission="activities.write"><ActivityFormPage mode="edit" /></RequirePermission>} />
+         <Route path="/members" element={<Members />} />
+-        <Route path="/members/invite" element={<RequirePermission permission="members.invite"><InviteMember /></RequirePermission>} />
+         <Route path="/activity" element={<RequirePermission permission="activityLog.read"><ActivityLogPage /></RequirePermission>} />
+         <Route path="*" element={<NotFound />} />
+       </Route>
+diff --git a/apps/web/src/pages/account.tsx b/apps/web/src/pages/account.tsx
+index f70362e..3377eee 100755
+--- a/apps/web/src/pages/account.tsx
++++ b/apps/web/src/pages/account.tsx
+@@ -1,8 +1,8 @@
+-// Landing, sign-up, sign-in and accepting an invitation.
+-import { AcceptInvitationInput, roleLabels, SignInInput, SignUpInput } from '@app/contracts';
+-import { useMutation, useQuery } from '@tanstack/react-query';
++// Landing, sign-up and sign-in.
++import { SignInInput, SignUpInput } from '@app/contracts';
++import { useMutation } from '@tanstack/react-query';
+ import { useState, type ReactNode } from 'react';
+-import { Link, Navigate, useNavigate, useParams } from 'react-router';
++import { Link, Navigate, useNavigate } from 'react-router';
+ import { client, unwrap } from '../api/client';
+ import { ErrorText, fieldErrors, Form, TextField, type FieldErrors } from '../components/ui';
+ import { useMe, useSetMe } from '../session';
+@@ -22,7 +22,7 @@ export function Landing() {
+   return (
+     <Centered>
+       <h1 className="text-2xl font-semibold">Association back office</h1>
+-      <p className="mt-2 text-slate-600">Keep your volunteers, activities and team in one place.</p>
++      <p className="mt-2 text-slate-600">Keep your volunteers and activities in one place.</p>
+       <div className="mt-6 flex gap-3">
+         <Link to="/signup" className="btn">
+           Sign up
+@@ -108,57 +108,3 @@ export function SignIn() {
+     </Centered>
+   );
+ }
+-
+-export function AcceptInvitation() {
+-  const { token = '' } = useParams();
+-  const [form, setForm] = useState({ name: '', password: '' });
+-  const [errors, setErrors] = useState<FieldErrors>({});
+-  const setMe = useSetMe();
+-  const navigate = useNavigate();
+-  const lookup = useQuery({
+-    queryKey: ['invitation', token],
+-    queryFn: async () => unwrap(await client.GET('/api/invitations/by-token/{token}', { params: { path: { token } } })),
+-  });
+-  const accept = useMutation({
+-    mutationFn: async (input: AcceptInvitationInput) =>
+-      unwrap(await client.POST('/api/invitations/by-token/{token}/accept', { params: { path: { token } }, body: input })),
+-    onSuccess: (me) => {
+-      setMe(me);
+-      void navigate('/volunteers');
+-    },
+-  });
+-
+-  if (lookup.isPending) return null;
+-  const invitation = lookup.data;
+-  if (!invitation || invitation.status === 'expired') {
+-    return (
+-      <Centered>
+-        <h1 className="text-2xl font-semibold">Invitation expired</h1>
+-        <p className="mt-2 text-slate-600">This invitation link was already used, revoked, or is too old. Ask for a new one.</p>
+-      </Centered>
+-    );
+-  }
+-
+-  return (
+-    <Centered>
+-      <h1 className="text-2xl font-semibold">Join {invitation.organizationName}</h1>
+-      <p className="mb-6 mt-2 text-slate-600">
+-        You are invited as {roleLabels[invitation.role]} with {invitation.email}.
+-      </p>
+-      <Form
+-        onSubmit={() => {
+-          const parsed = AcceptInvitationInput.safeParse(form);
+-          setErrors(parsed.success ? {} : fieldErrors(parsed.error));
+-          if (parsed.success) accept.mutate(parsed.data);
+-        }}
+-      >
+-        <TextField label="Name" value={form.name} onChange={(name) => setForm({ ...form, name })} error={errors.name} autoComplete="name" />
+-        <TextField label="Password" type="password" value={form.password} onChange={(password) => setForm({ ...form, password })} error={errors.password} autoComplete="new-password" />
+-        <ErrorText error={accept.error} />
+-        <button type="submit" className="btn" disabled={accept.isPending}>
+-          Accept invitation
+-        </button>
+-      </Form>
+-    </Centered>
+-  );
+-}
+diff --git a/apps/web/src/pages/members.tsx b/apps/web/src/pages/members.tsx
+index e68471b..ff1aac7 100755
+--- a/apps/web/src/pages/members.tsx
++++ b/apps/web/src/pages/members.tsx
+@@ -1,136 +1,35 @@
+-import { InviteInput, roleLabels, type InvitableRole } from '@app/contracts';
+-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+-import { useState } from 'react';
+-import { Link, useNavigate } from 'react-router';
++import { roleLabels } from '@app/contracts';
++import { useQuery } from '@tanstack/react-query';
+ import { client, unwrap } from '../api/client';
+-import { ErrorText, fieldErrors, Form, PageTitle, SelectField, TextField, type FieldErrors } from '../components/ui';
+-import { useCan } from '../session';
+-
+-const ROLE_OPTIONS = [
+-  { value: 'coordinator', label: 'Coordinator' },
+-  { value: 'viewer', label: 'Viewer' },
+-] as const satisfies readonly { value: InvitableRole; label: string }[];
++import { ErrorText, PageTitle } from '../components/ui';
+ 
+ export function Members() {
+-  const can = useCan();
+-  const queryClient = useQueryClient();
+   const overview = useQuery({ queryKey: ['members'], queryFn: async () => unwrap(await client.GET('/api/members')) });
+-  const revoke = useMutation({
+-    mutationFn: async (id: string) => unwrap(await client.DELETE('/api/invitations/{id}', { params: { path: { id } } })),
+-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['members'] }),
+-  });
+ 
+   return (
+     <>
+-      <PageTitle
+-        actions={
+-          can('members.invite') && (
+-            <Link to="/members/invite" className="btn">
+-              Invite member
+-            </Link>
+-          )
+-        }
+-      >
+-        Members
+-      </PageTitle>
+-      <ErrorText error={overview.error ?? revoke.error} />
++      <PageTitle>Members</PageTitle>
++      <ErrorText error={overview.error} />
+       {overview.data && (
+-        <>
+-          <table className="table">
+-            <thead>
+-              <tr>
+-                <th>Name</th>
+-                <th>Email</th>
+-                <th>Role</th>
++        <table className="table">
++          <thead>
++            <tr>
++              <th>Name</th>
++              <th>Email</th>
++              <th>Role</th>
++            </tr>
++          </thead>
++          <tbody>
++            {overview.data.members.map((m) => (
++              <tr key={m.id}>
++                <td>{m.name}</td>
++                <td>{m.email}</td>
++                <td>{roleLabels[m.role]}</td>
+               </tr>
+-            </thead>
+-            <tbody>
+-              {overview.data.members.map((m) => (
+-                <tr key={m.id}>
+-                  <td>{m.name}</td>
+-                  <td>{m.email}</td>
+-                  <td>{roleLabels[m.role]}</td>
+-                </tr>
+-              ))}
+-            </tbody>
+-          </table>
+-
+-          <h2 className="mb-3 mt-10 text-lg font-semibold">Pending invitations</h2>
+-          {overview.data.invitations.length === 0 ? (
+-            <p className="text-slate-600">No pending invitations.</p>
+-          ) : (
+-            <table className="table">
+-              <thead>
+-                <tr>
+-                  <th>Email</th>
+-                  <th>Role</th>
+-                  <th>Status</th>
+-                  <th>
+-                    <span className="sr-only">Actions</span>
+-                  </th>
+-                </tr>
+-              </thead>
+-              <tbody>
+-                {overview.data.invitations.map((i) => (
+-                  <tr key={i.id}>
+-                    <td>{i.email}</td>
+-                    <td>{roleLabels[i.role]}</td>
+-                    <td>
+-                      <span className="badge">Pending</span>
+-                    </td>
+-                    <td className="text-end">
+-                      {can('members.invite') && (
+-                        <button type="button" className="btn-danger" onClick={() => revoke.mutate(i.id)}>
+-                          Revoke
+-                        </button>
+-                      )}
+-                    </td>
+-                  </tr>
+-                ))}
+-              </tbody>
+-            </table>
+-          )}
+-        </>
++            ))}
++          </tbody>
++        </table>
+       )}
+     </>
+   );
+ }
+-
+-export function InviteMember() {
+-  const [form, setForm] = useState<InviteInput>({ email: '', role: 'coordinator' });
+-  const [errors, setErrors] = useState<FieldErrors>({});
+-  const navigate = useNavigate();
+-  const queryClient = useQueryClient();
+-  const invite = useMutation({
+-    mutationFn: async (input: InviteInput) => unwrap(await client.POST('/api/invitations', { body: input })),
+-    onSuccess: () => {
+-      void queryClient.invalidateQueries({ queryKey: ['members'] });
+-      void navigate('/members');
+-    },
+-  });
+-
+-  return (
+-    <>
+-      <PageTitle>Invite member</PageTitle>
+-      <Form
+-        onSubmit={() => {
+-          const parsed = InviteInput.safeParse(form);
+-          setErrors(parsed.success ? {} : fieldErrors(parsed.error));
+-          if (parsed.success) invite.mutate(parsed.data);
+-        }}
+-      >
+-        <TextField label="Email" type="email" value={form.email} onChange={(email) => setForm({ ...form, email })} error={errors.email} />
+-        <SelectField label="Role" value={form.role} options={ROLE_OPTIONS} onChange={(role) => setForm({ ...form, role })} />
+-        <ErrorText error={invite.error} />
+-        <div className="flex gap-3">
+-          <button type="submit" className="btn" disabled={invite.isPending}>
+-            Send invitation
+-          </button>
+-          <Link to="/members" className="btn-secondary">
+-            Cancel
+-          </Link>
+-        </div>
+-      </Form>
+-    </>
+-  );
+-}
+diff --git a/apps/web/src/session.tsx b/apps/web/src/session.tsx
+index 087b1a2..f2332d5 100755
+--- a/apps/web/src/session.tsx
++++ b/apps/web/src/session.tsx
+@@ -24,7 +24,7 @@ export function useMe() {
+   });
+ }
+ 
+-/** Call after sign-up, sign-in or accepting an invitation. */
++/** Call after sign-up or sign-in. */
+ export function useSetMe(): (me: Me | null) => void {
+   const queryClient = useQueryClient();
+   return (me) => {
+diff --git a/packages/contracts/src/api.ts b/packages/contracts/src/api.ts
+index 0dcbded..584010b 100755
+--- a/packages/contracts/src/api.ts
++++ b/packages/contracts/src/api.ts
+@@ -30,11 +30,7 @@ export const api = {
+   updateVolunteer: { method: 'patch', path: '/api/volunteers/{id}', summary: 'Edit a volunteer', body: s.VolunteerInput, response: s.Volunteer, permission: 'volunteers.write' },
+   deleteVolunteer: { method: 'delete', path: '/api/volunteers/{id}', summary: 'Delete a volunteer', permission: 'volunteers.delete' },
+ 
+-  members: { method: 'get', path: '/api/members', summary: 'Members and pending invitations', response: s.MembersOverview, permission: 'members.read' },
+-  invite: { method: 'post', path: '/api/invitations', summary: 'Invite a member by email', body: s.InviteInput, response: s.Invitation, permission: 'members.invite' },
+-  revokeInvitation: { method: 'delete', path: '/api/invitations/{id}', summary: 'Revoke a pending invitation', permission: 'members.invite' },
+-  lookupInvitation: { method: 'get', path: '/api/invitations/by-token/{token}', summary: 'What an invitation link shows', response: s.InvitationLookup, public: true },
+-  acceptInvitation: { method: 'post', path: '/api/invitations/by-token/{token}/accept', summary: 'Accept an invitation', body: s.AcceptInvitationInput, response: s.Me, public: true },
++  members: { method: 'get', path: '/api/members', summary: 'Members of the association', response: s.MembersOverview, permission: 'members.read' },
+ 
+   activityLog: { method: 'get', path: '/api/activity-log', summary: 'Who changed which volunteer, newest first', response: s.ActivityLog, permission: 'activityLog.read' },
+ 
+diff --git a/packages/contracts/src/contracts.test.ts b/packages/contracts/src/contracts.test.ts
+index fb3b286..faf9fdb 100755
+--- a/packages/contracts/src/contracts.test.ts
++++ b/packages/contracts/src/contracts.test.ts
+@@ -5,11 +5,10 @@ import { can } from './permissions.js';
+ import { ActivityInput, SignUpInput, VolunteerInput } from './schemas.js';
+ 
+ describe('permissions', () => {
+-  it('lets owners and coordinators edit volunteers, and only owners invite or read the activity log', () => {
++  it('lets owners and coordinators edit volunteers, and only owners read the activity log', () => {
+     expect(can('coordinator', 'volunteers.write')).toBe(true);
+     expect(can('viewer', 'volunteers.write')).toBe(false);
+     expect(can('viewer', 'volunteers.read')).toBe(true);
+-    expect(can('coordinator', 'members.invite')).toBe(false);
+     expect(can('coordinator', 'activityLog.read')).toBe(false);
+     expect(can('owner', 'activityLog.read')).toBe(true);
+   });
+diff --git a/packages/contracts/src/permissions.ts b/packages/contracts/src/permissions.ts
+index f3eaa56..f1d484d 100755
+--- a/packages/contracts/src/permissions.ts
++++ b/packages/contracts/src/permissions.ts
+@@ -9,7 +9,6 @@ export const permissions = {
+   'volunteers.write': editors,
+   'volunteers.delete': editors,
+   'members.read': everyone,
+-  'members.invite': ['owner'],
+   'activityLog.read': ['owner'],
+   'activities.read': everyone,
+   'activities.write': editors,
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index c746139..ffacde9 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -4,9 +4,6 @@ import { z } from 'zod';
+ export const Role = z.enum(['owner', 'coordinator', 'viewer']);
+ export type Role = z.infer<typeof Role>;
+ 
+-export const InvitableRole = z.enum(['coordinator', 'viewer']);
+-export type InvitableRole = z.infer<typeof InvitableRole>;
+-
+ export const roleLabels: Record<Role, string> = { owner: 'Owner', coordinator: 'Coordinator', viewer: 'Viewer' };
+ 
+ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+@@ -67,30 +64,14 @@ export const VolunteerQuery = z.object({ search: z.string().trim().max(120).opti
+ export const VolunteerList = z.object({ items: z.array(Volunteer) });
+ export type VolunteerList = z.infer<typeof VolunteerList>;
+ 
+-// --- Members and invitations ------------------------------------------------------------------
++// --- Members ----------------------------------------------------------------------------------
+ 
+ export const Member = z.object({ id: Id, name: z.string(), email: z.string(), role: Role });
+ export type Member = z.infer<typeof Member>;
+ 
+-export const Invitation = z.object({ id: Id, email: z.string(), role: InvitableRole, createdAt: Timestamp, expiresAt: Timestamp });
+-export type Invitation = z.infer<typeof Invitation>;
+-
+-export const MembersOverview = z.object({ members: z.array(Member), invitations: z.array(Invitation) });
++export const MembersOverview = z.object({ members: z.array(Member) });
+ export type MembersOverview = z.infer<typeof MembersOverview>;
+ 
+-export const InviteInput = z.object({ email: Email, role: InvitableRole });
+-export type InviteInput = z.infer<typeof InviteInput>;
+-
+-/** What an invitation link shows before it is accepted. */
+-export const InvitationLookup = z.discriminatedUnion('status', [
+-  z.object({ status: z.literal('valid'), organizationName: z.string(), email: z.string(), role: InvitableRole }),
+-  z.object({ status: z.literal('expired') }),
+-]);
+-export type InvitationLookup = z.infer<typeof InvitationLookup>;
+-
+-export const AcceptInvitationInput = z.object({ name: Name, password: Password });
+-export type AcceptInvitationInput = z.infer<typeof AcceptInvitationInput>;
+-
+ // --- Activity log (who changed what) ----------------------------------------------------------
+ 
+ export const LogAction = z.enum(['created', 'updated', 'deleted']);

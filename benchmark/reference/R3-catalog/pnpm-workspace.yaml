@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+# Supply-chain settings: only registry packages, no security downgrades. The release-age window stays
+# at pnpm's default: a 7-day window rejects this toolchain's recent transitive releases.
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.2.0'
+  - '@nestjs/core@12.2.0'
+  - '@nestjs/platform-express@12.2.0'
+  - '@tanstack/query-core@5.104.5'
+  - '@tanstack/react-query@5.104.5'
+  - react-router@8.5.0

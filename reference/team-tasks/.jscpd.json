@@ -1,0 +1,23 @@
+{
+  "minTokens": 50,
+  "minLines": 5,
+  "mode": "mild",
+  "reporters": ["json"],
+  "output": ".joist/jscpd",
+  "absolute": false,
+  "gitignore": false,
+  "silent": true,
+  "exitCode": 3,
+  "format": ["typescript", "tsx", "javascript", "jsx", "css", "sql"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "apps/*/src/generated/**",
+    "vendor/**",
+    "apps/api/drizzle/**",
+    "**/pnpm-lock.yaml",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    ".joist/**"
+  ]
+}

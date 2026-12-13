@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@joistkit/ds-components": ["./packages/design-system/components/src/index.ts"],
+      "@joistkit/ds-patterns": ["./packages/design-system/patterns/src/index.ts"],
+      "@joistkit/web-primitives": ["./packages/web-primitives/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/checks/tests",
+    "packages/cli/src",
+    "packages/cli/tests",
+    "packages/design-system/*/src",
+    "packages/design-system/*/tests",
+    "packages/primitives/src",
+    "packages/primitives/tests",
+    "packages/web-primitives/src",
+    "packages/web-primitives/tests",
+    "scripts",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts"
+  ],
+  "exclude": ["packages/checks/tests/fixtures", "packages/cli/tests/fixtures", "packages/primitives/tests/misuse/*.fail.ts", "packages/web-primitives/tests/misuse/*.fail.ts"]
+}

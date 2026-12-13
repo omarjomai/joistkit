@@ -1,0 +1,556 @@
+diff --git a/README.md b/README.md
+index 8808f96..d333c30 100755
+--- a/README.md
++++ b/README.md
+@@ -5,8 +5,7 @@ adds auctioneers and bidders, who set their password from an emailed link.
+ 
+ An auction moves Draft → Published → Live → Closed. Bidders bid while it is live: the first bid
+ must reach the starting price, each later one must beat the highest bid by the bid increment, and
+-bids on one auction are handled one at a time. Outbid bidders and winners are told by email. A live
+-auction closes by itself once its end time has passed.
++bids on one auction are handled one at a time. Outbid bidders and winners are told by email.
+ 
+ ## Run
+ 
+diff --git a/apps/server/drizzle/0000_aromatic_absorbing_man.sql b/apps/server/drizzle/0000_military_dorian_gray.sql
+similarity index 95%
+rename from apps/server/drizzle/0000_aromatic_absorbing_man.sql
+rename to apps/server/drizzle/0000_military_dorian_gray.sql
+index 814fbf8..d796586 100755
+--- a/apps/server/drizzle/0000_aromatic_absorbing_man.sql
++++ b/apps/server/drizzle/0000_military_dorian_gray.sql
+@@ -10,7 +10,6 @@ CREATE TABLE "auctions" (
+ 	"created_by_id" uuid NOT NULL,
+ 	"winner_id" uuid,
+ 	"closed_at" timestamp with time zone,
+-	"closed_automatically" boolean DEFAULT false NOT NULL,
+ 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+ 	CONSTRAINT "auctions_status_check" CHECK ("auctions"."status" in ('draft', 'published', 'live', 'closed')),
+ 	CONSTRAINT "auctions_prices_check" CHECK ("auctions"."starting_price" > 0 and "auctions"."bid_increment" > 0)
+@@ -68,5 +67,4 @@ ALTER TABLE "password_links" ADD CONSTRAINT "password_links_user_id_users_id_fk"
+ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ CREATE INDEX "auctions_organization_idx" ON "auctions" USING btree ("organization_id");--> statement-breakpoint
+-CREATE INDEX "auctions_live_ends_at_idx" ON "auctions" USING btree ("status","ends_at");--> statement-breakpoint
+ CREATE INDEX "users_organization_idx" ON "users" USING btree ("organization_id");
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/0000_snapshot.json b/apps/server/drizzle/meta/0000_snapshot.json
+index d2d40ac..5cbba3d 100755
+--- a/apps/server/drizzle/meta/0000_snapshot.json
++++ b/apps/server/drizzle/meta/0000_snapshot.json
+@@ -1,5 +1,5 @@
+ {
+-  "id": "c0d1e43f-edff-45e7-92a6-d649a046eba8",
++  "id": "f6a24b66-579d-4505-855e-c51dad2148c4",
+   "prevId": "00000000-0000-0000-0000-000000000000",
+   "version": "7",
+   "dialect": "postgresql",
+@@ -77,13 +77,6 @@
+           "primaryKey": false,
+           "notNull": false
+         },
+-        "closed_automatically": {
+-          "name": "closed_automatically",
+-          "type": "boolean",
+-          "primaryKey": false,
+-          "notNull": true,
+-          "default": false
+-        },
+         "created_at": {
+           "name": "created_at",
+           "type": "timestamp with time zone",
+@@ -107,27 +100,6 @@
+           "concurrently": false,
+           "method": "btree",
+           "with": {}
+-        },
+-        "auctions_live_ends_at_idx": {
+-          "name": "auctions_live_ends_at_idx",
+-          "columns": [
+-            {
+-              "expression": "status",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            },
+-            {
+-              "expression": "ends_at",
+-              "isExpression": false,
+-              "asc": true,
+-              "nulls": "last"
+-            }
+-          ],
+-          "isUnique": false,
+-          "concurrently": false,
+-          "method": "btree",
+-          "with": {}
+         }
+       },
+       "foreignKeys": {
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index cbf1af7..eb8de62 100755
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -5,8 +5,8 @@
+     {
+       "idx": 0,
+       "version": "7",
+-      "when": 1792438260185,
+-      "tag": "0000_aromatic_absorbing_man",
++      "when": 1796718540946,
++      "tag": "0000_military_dorian_gray",
+       "breakpoints": true
+     }
+   ]
+diff --git a/apps/server/src/app.module.ts b/apps/server/src/app.module.ts
+index 5b95d21..a653fc8 100755
+--- a/apps/server/src/app.module.ts
++++ b/apps/server/src/app.module.ts
+@@ -2,7 +2,6 @@ import { Module, type DynamicModule } from '@nestjs/common';
+ import { APP_GUARD } from '@nestjs/core';
+ import { AuctionsController } from './auctions/auctions.controller.js';
+ import { AuctionsService } from './auctions/auctions.service.js';
+-import { AutoCloseJob } from './auctions/auto-close.job.js';
+ import { AuthController } from './auth/auth.controller.js';
+ import { AuthService } from './auth/auth.service.js';
+ import { AuthGuard } from './common/auth.js';
+@@ -27,7 +26,6 @@ export class AppModule {
+         AuthService,
+         MembersService,
+         AuctionsService,
+-        AutoCloseJob,
+       ],
+     };
+   }
+diff --git a/apps/server/src/auctions/auctions.service.ts b/apps/server/src/auctions/auctions.service.ts
+index 37fd954..4d67918 100755
+--- a/apps/server/src/auctions/auctions.service.ts
++++ b/apps/server/src/auctions/auctions.service.ts
+@@ -10,7 +10,7 @@ import { bidProblem, minimumBid, transitions, type Transition } from './rules.js
+ 
+ type Row = typeof auctions.$inferSelect;
+ 
+-export interface Email {
++interface Email {
+   to: string;
+   subject: string;
+   text: string;
+@@ -62,7 +62,7 @@ export class AuctionsService {
+     const { auction, email } = await this.db.transaction(async (tx) => {
+       const row = await this.find(tx, auth, id, true);
+       if (row.status !== from) throw new ConflictException(`Only a ${statusLabels[from]} auction can become ${statusLabels[to]}`);
+-      if (move === 'close') return this.closeLocked(tx, row, false);
++      if (move === 'close') return this.close(tx, row);
+       const [updated] = await tx.update(auctions).set({ status: to }).where(eq(auctions.id, row.id)).returning();
+       return { auction: updated!, email: null };
+     });
+@@ -75,7 +75,7 @@ export class AuctionsService {
+       // The row lock puts concurrent bids on one auction in line: each sees the bid before it.
+       const row = await this.find(tx, auth, id, true);
+       const previous = await this.highest(tx, row.id);
+-      const problem = bidProblem(row, previous?.amount ?? null, amount, new Date());
++      const problem = bidProblem(row, previous?.amount ?? null, amount);
+       if (problem) throw new ConflictException(problem);
+       await tx.insert(bids).values({ auctionId: row.id, bidderId: auth.userId, amount });
+       const outbid: Email | null =
+@@ -95,15 +95,12 @@ export class AuctionsService {
+     return this.detail(this.db, auction);
+   }
+ 
+-  /**
+-   * Closes a live auction the caller has locked; the highest bidder wins. Manual and automatic
+-   * closes both come here so they end the same way. Returns the email to send once committed.
+-   */
+-  async closeLocked(tx: Tx, row: Row, automatic: boolean): Promise<{ auction: Row; email: Email | null }> {
++  /** Closes a live auction the caller has locked; the highest bidder wins. Returns the email to send once committed. */
++  private async close(tx: Tx, row: Row): Promise<{ auction: Row; email: Email | null }> {
+     const top = await this.highest(tx, row.id);
+     const [auction] = await tx
+       .update(auctions)
+-      .set({ status: 'closed', winnerId: top?.bidderId ?? null, closedAt: new Date(), closedAutomatically: automatic })
++      .set({ status: 'closed', winnerId: top?.bidderId ?? null, closedAt: new Date() })
+       .where(eq(auctions.id, row.id))
+       .returning();
+     const email: Email | null = top
+@@ -117,7 +114,7 @@ export class AuctionsService {
+   }
+ 
+   /** Notifications never undo what was committed: a failed email is logged, not returned as an error. */
+-  async notify(email: Email): Promise<void> {
++  private async notify(email: Email): Promise<void> {
+     try {
+       await this.mail.send(email.to, email.subject, email.text);
+     } catch (err) {
+@@ -172,7 +169,6 @@ export class AuctionsService {
+       minimumBid: minimumBid(row, highest),
+       bids: list,
+       winnerName: winner?.bidderName ?? null,
+-      closedAutomatically: row.closedAutomatically,
+     };
+   }
+ }
+diff --git a/apps/server/src/auctions/auto-close.job.ts b/apps/server/src/auctions/auto-close.job.ts
+deleted file mode 100755
+index 701851a..0000000
+--- a/apps/server/src/auctions/auto-close.job.ts
++++ /dev/null
+@@ -1,61 +0,0 @@
+-// Closes live auctions once their end time has passed, whether or not anyone has the page open.
+-// Several server instances can run this at once: SKIP LOCKED gives each auction to one of them.
+-import { Injectable, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+-import { and, asc, eq, lte } from 'drizzle-orm';
+-import { InjectDb, type Database } from '../db/database.js';
+-import { auctions } from '../db/schema.js';
+-import { AuctionsService, type Email } from './auctions.service.js';
+-
+-const INTERVAL_MS = 15_000;
+-const BATCH = 50;
+-
+-@Injectable()
+-export class AutoCloseJob implements OnApplicationBootstrap, OnApplicationShutdown {
+-  private timer: NodeJS.Timeout | undefined;
+-  private running = false;
+-
+-  constructor(
+-    @InjectDb() private readonly db: Database,
+-    private readonly auctions: AuctionsService,
+-  ) {}
+-
+-  onApplicationBootstrap(): void {
+-    this.timer = setInterval(() => void this.tick(), INTERVAL_MS);
+-  }
+-
+-  onApplicationShutdown(): void {
+-    clearInterval(this.timer);
+-  }
+-
+-  private async tick(): Promise<void> {
+-    if (this.running) return;
+-    this.running = true;
+-    try {
+-      let closed: number;
+-      do closed = await this.closeDue(new Date());
+-      while (closed === BATCH);
+-    } catch (err) {
+-      console.error('Automatic close failed', err);
+-    } finally {
+-      this.running = false;
+-    }
+-  }
+-
+-  /** Closes up to one batch of due auctions; returns how many it closed. */
+-  private async closeDue(now: Date): Promise<number> {
+-    const emails = await this.db.transaction(async (tx) => {
+-      const due = await tx
+-        .select()
+-        .from(auctions)
+-        .where(and(eq(auctions.status, 'live'), lte(auctions.endsAt, now)))
+-        .orderBy(asc(auctions.endsAt))
+-        .limit(BATCH)
+-        .for('update', { skipLocked: true });
+-      const toSend: (Email | null)[] = [];
+-      for (const row of due) toSend.push((await this.auctions.closeLocked(tx, row, true)).email);
+-      return toSend;
+-    });
+-    for (const email of emails) if (email) await this.auctions.notify(email);
+-    return emails.length;
+-  }
+-}
+diff --git a/apps/server/src/auctions/rules.test.ts b/apps/server/src/auctions/rules.test.ts
+index 466e23e..cbec10f 100755
+--- a/apps/server/src/auctions/rules.test.ts
++++ b/apps/server/src/auctions/rules.test.ts
+@@ -1,8 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { bidProblem, minimumBid } from './rules.js';
+ 
+-const now = new Date('2026-10-01T10:00:00Z');
+-const live = { status: 'live' as const, startingPrice: 100, bidIncrement: 10, endsAt: new Date('2026-10-01T12:00:00Z') };
++const live = { status: 'live' as const, startingPrice: 100, bidIncrement: 10 };
+ 
+ describe('minimumBid', () => {
+   it('is the starting price first, then the highest bid plus the increment', () => {
+@@ -13,18 +12,17 @@ describe('minimumBid', () => {
+ 
+ describe('bidProblem', () => {
+   it('accepts bids at or above the minimum while live', () => {
+-    expect(bidProblem(live, null, 100, now)).toBeNull();
+-    expect(bidProblem(live, 100, 110, now)).toBeNull();
++    expect(bidProblem(live, null, 100)).toBeNull();
++    expect(bidProblem(live, 100, 110)).toBeNull();
+   });
+ 
+   it('refuses bids below the minimum', () => {
+-    expect(bidProblem(live, null, 99, now)).toBe('Bid at least 100');
+-    expect(bidProblem(live, 100, 105, now)).toBe('Bid at least 110');
++    expect(bidProblem(live, null, 99)).toBe('Bid at least 100');
++    expect(bidProblem(live, 100, 105)).toBe('Bid at least 110');
+   });
+ 
+-  it('refuses bids outside the live state and after the end time', () => {
+-    expect(bidProblem({ ...live, status: 'published' }, null, 100, now)).toBe('Bidding is not open');
+-    expect(bidProblem({ ...live, status: 'closed' }, null, 100, now)).toBe('Bidding is not open');
+-    expect(bidProblem(live, null, 100, live.endsAt)).toBe('This auction has ended');
++  it('refuses bids outside the live state', () => {
++    expect(bidProblem({ ...live, status: 'published' }, null, 100)).toBe('Bidding is not open');
++    expect(bidProblem({ ...live, status: 'closed' }, null, 100)).toBe('Bidding is not open');
+   });
+ });
+diff --git a/apps/server/src/auctions/rules.ts b/apps/server/src/auctions/rules.ts
+index e06eac2..de51ed7 100755
+--- a/apps/server/src/auctions/rules.ts
++++ b/apps/server/src/auctions/rules.ts
+@@ -14,7 +14,6 @@ export interface PricedAuction {
+   status: AuctionStatus;
+   startingPrice: number;
+   bidIncrement: number;
+-  endsAt: Date;
+ }
+ 
+ /** The first bid must reach the starting price; every later one must beat the highest by the increment. */
+@@ -23,9 +22,8 @@ export function minimumBid(auction: Pick<PricedAuction, 'startingPrice' | 'bidIn
+ }
+ 
+ /** Why a bid is refused, or null when it is acceptable. */
+-export function bidProblem(auction: PricedAuction, highestBid: number | null, amount: number, now: Date): string | null {
++export function bidProblem(auction: PricedAuction, highestBid: number | null, amount: number): string | null {
+   if (auction.status !== 'live') return 'Bidding is not open';
+-  if (now.getTime() >= auction.endsAt.getTime()) return 'This auction has ended';
+   const minimum = minimumBid(auction, highestBid);
+   if (amount < minimum) return `Bid at least ${minimum}`;
+   return null;
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index 9cea4df..6cfb720 100755
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -1,7 +1,7 @@
+ // Database tables. Every business table belongs to an organization (an auction house); each house only
+ // ever sees its own rows. Invariants that matter are constraints here too, not only checks in code.
+ import { sql } from 'drizzle-orm';
+-import { boolean, check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
++import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+ 
+ const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
+ 
+@@ -56,12 +56,10 @@ export const auctions = pgTable(
+     createdById: uuid('created_by_id').notNull().references(() => users.id),
+     winnerId: uuid('winner_id').references(() => users.id),
+     closedAt: timestamp('closed_at', { withTimezone: true, mode: 'date' }),
+-    closedAutomatically: boolean('closed_automatically').notNull().default(false),
+     createdAt: createdAt(),
+   },
+   (t) => [
+     index('auctions_organization_idx').on(t.organizationId),
+-    index('auctions_live_ends_at_idx').on(t.status, t.endsAt),
+     check('auctions_status_check', sql`${t.status} in ('draft', 'published', 'live', 'closed')`),
+     check('auctions_prices_check', sql`${t.startingPrice} > 0 and ${t.bidIncrement} > 0`),
+   ],
+diff --git a/apps/web/src/api/openapi.json b/apps/web/src/api/openapi.json
+index aa8eb1c..83d0c0c 100755
+--- a/apps/web/src/api/openapi.json
++++ b/apps/web/src/api/openapi.json
+@@ -918,9 +918,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -934,8 +931,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+@@ -1067,9 +1063,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -1083,8 +1076,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+@@ -1216,9 +1208,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -1232,8 +1221,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+@@ -1365,9 +1353,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -1381,8 +1366,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+@@ -1514,9 +1498,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -1530,8 +1511,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+@@ -1683,9 +1663,6 @@
+                         "string",
+                         "null"
+                       ]
+-                    },
+-                    "closedAutomatically": {
+-                      "type": "boolean"
+                     }
+                   },
+                   "required": [
+@@ -1699,8 +1676,7 @@
+                     "description",
+                     "minimumBid",
+                     "bids",
+-                    "winnerName",
+-                    "closedAutomatically"
++                    "winnerName"
+                   ],
+                   "additionalProperties": false
+                 }
+diff --git a/apps/web/src/api/schema.ts b/apps/web/src/api/schema.ts
+index 0ffabc3..3bd49fb 100755
+--- a/apps/web/src/api/schema.ts
++++ b/apps/web/src/api/schema.ts
+@@ -651,7 +651,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+@@ -705,7 +704,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+@@ -759,7 +757,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+@@ -813,7 +810,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+@@ -867,7 +863,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+@@ -927,7 +922,6 @@ export interface operations {
+                             placedAt: string;
+                         }[];
+                         winnerName: string | null;
+-                        closedAutomatically: boolean;
+                     };
+                 };
+             };
+diff --git a/apps/web/src/pages/auctions.tsx b/apps/web/src/pages/auctions.tsx
+index e9c2436..6054af3 100755
+--- a/apps/web/src/pages/auctions.tsx
++++ b/apps/web/src/pages/auctions.tsx
+@@ -92,7 +92,7 @@ export function AuctionDetail() {
+     queryKey: detailKey(id),
+     queryFn: async () => unwrap(await client.GET('/api/auctions/{id}', { params: { path: { id } } })),
+     retry: false,
+-    // Live auctions change under the viewer: other bids, and the end time passing.
++    // Live auctions change under the viewer: other bids, and a close by the auctioneer.
+     refetchInterval: (query) => (query.state.data?.status === 'live' ? 5000 : false),
+   });
+   const show = (detail: Auction) => {
+@@ -135,7 +135,6 @@ export function AuctionDetail() {
+         <dt className="font-medium text-slate-600">Status</dt>
+         <dd>
+           <span className="badge">{statusLabels[a.status]}</span>
+-          {a.closedAutomatically && <span className="ms-2 text-slate-600">Closed automatically</span>}
+         </dd>
+         <dt className="font-medium text-slate-600">Starting price</dt>
+         <dd>{a.startingPrice}</dd>
+diff --git a/packages/contracts/src/schemas.ts b/packages/contracts/src/schemas.ts
+index bbc6844..26e4482 100755
+--- a/packages/contracts/src/schemas.ts
++++ b/packages/contracts/src/schemas.ts
+@@ -99,7 +99,6 @@ export const AuctionDetail = AuctionSummary.extend({
+   minimumBid: z.number().int(),
+   bids: z.array(Bid),
+   winnerName: z.string().nullable(),
+-  closedAutomatically: z.boolean(),
+ });
+ export type AuctionDetail = z.infer<typeof AuctionDetail>;
+ 

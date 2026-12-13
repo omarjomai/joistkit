@@ -1,0 +1,4 @@
+{
+  "description": "Container images the harness starts itself, pinned by digest so every check run uses the same image (research R9, task T078). Part of the frozen task set.",
+  "mailpit": "axllent/mailpit:v1.27.0@sha256:fb84cfb1c3a33007cfdee8ba5a77b8c6c894de5b1a368372ddc5c965cf5c0b6d"
+}

@@ -1,0 +1,9 @@
+{
+  "version": "8",
+  "leaveOut": ["config/semgrep-rules.yml"],
+  "substitute": ["README.md", "package.json", "compose.yaml", "joist.checks.json", "apps/web/index.html", "apps/web/src/app-title.ts"],
+  "designSystem": "0.2.1",
+  "primitives": "0.3.0",
+  "webPrimitives": "0.2.0",
+  "checks": "0.1.0"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "__APP_NAME__",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:contracts": "pnpm --filter @app/contracts build",
+    "typecheck": "node scripts/checks.mjs build-contracts typecheck-api app-loads generated-current typecheck-web",
+    "gen:api": "pnpm build:contracts && pnpm --filter @app/api build && pnpm --filter @app/api gen",
+    "lint": "node scripts/checks.mjs lint",
+    "test": "node scripts/checks.mjs unit-tests",
+    "test:e2e": "playwright test",
+    "build": "pnpm -r build",
+    "db:up": "docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db",
+    "db:migrate": "pnpm build:contracts && pnpm --filter @app/api db:migrate",
+    "dev": "node scripts/dev.mjs",
+    "ci:local": "bash scripts/ci.sh",
+    "security:rules": "node scripts/security-rules.mjs"
+  },
+  "devDependencies": {
+    "@joistkit/checks": "file:vendor/joistkit/joistkit-checks-0.1.0.tgz",
+    "@joistkit/eslint-config-ds": "file:vendor/design-system/joistkit-eslint-config-ds-0.2.1.tgz",
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.19.1",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "jscpd": "5.4.3",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.0.3",
+    "yaml": "2.9.1"
+  }
+}

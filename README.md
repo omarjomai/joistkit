@@ -22,7 +22,7 @@ You need Node.js 24 or newer and pnpm (`corepack enable` turns it on; on Node.js
 run `npm install -g corepack` first).
 
 ```bash
-git clone https://github.com/joistkit/joistkit.git
+git clone https://github.com/omarjomai/joistkit.git
 node joistkit/packages/cli/src/main.ts new my-app --profile web-business
 cd my-app
 pnpm install

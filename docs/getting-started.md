@@ -17,7 +17,7 @@ Only Node.js and pnpm are needed to create the app and run its unit tests.
 ## 1. Get Joistkit
 
 ```bash
-git clone https://github.com/joistkit/joistkit.git
+git clone https://github.com/omarjomai/joistkit.git
 ```
 
 The CLI needs no install: Node.js 24 runs its TypeScript source directly. To type `joist` instead

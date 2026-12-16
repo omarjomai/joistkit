@@ -25,6 +25,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'mcp',
+          include: ['packages/mcp/tests/**/*.test.ts'],
+          environment: 'node',
+          // Each test starts the CLI as a child process (spec 015); a stub verify takes a few seconds.
+          testTimeout: 60_000,
+        },
+      },
+      {
+        test: {
           name: 'checks',
           include: ['packages/checks/tests/**/*.test.ts'],
           exclude: ['**/fixtures/**', '**/node_modules/**'],

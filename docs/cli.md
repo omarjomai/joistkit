@@ -55,6 +55,29 @@ The security check reads `config/semgrep-rules.yml`, which the app downloads onc
 It needs the tools the check list names (Node.js, pnpm, Docker with Compose v2, Semgrep). A missing
 tool makes its checks "could not run", and the report names the tool.
 
+## `joist profiles`
+
+```bash
+joist profiles [--json]
+```
+
+Lists the profiles `joist new --profile` accepts, one per line. Reads and writes nothing; runs in
+any folder.
+
+| Option | Meaning |
+| --- | --- |
+| `--json` | print exactly one JSON document: `{"ok":true,"command":"profiles","profiles":["web-business"]}` |
+| `--help` | print the usage |
+
+Exit status: 0 done, 2 usage error (an argument or an unknown option).
+
+## Started by another program
+
+A program that wraps the CLI, such as the MCP server ([MCP server](mcp.md)), may start it with a
+Node.js IPC channel. The message `"interrupt"` on that channel, or the channel closing, interrupts a
+running `joist verify` exactly as Ctrl-C does: the cleanup entries still run, no report is written,
+and the exit status is 5. A terminal has no such channel, and the CLI never reads standard input.
+
 ## Coming later
 
 The v1 roadmap adds `joist plan` and `joist apply` (install modules), `joist graph` (the code graph),

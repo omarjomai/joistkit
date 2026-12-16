@@ -12,6 +12,8 @@
     "packages/checks/tests",
     "packages/cli/src",
     "packages/cli/tests",
+    "packages/mcp/src",
+    "packages/mcp/tests",
     "packages/design-system/*/src",
     "packages/design-system/*/tests",
     "packages/primitives/src",

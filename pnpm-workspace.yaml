@@ -4,6 +4,7 @@
 packages:
   - packages/checks
   - packages/cli
+  - packages/mcp
   - packages/design-system/*
   - packages/primitives
   - packages/web-primitives

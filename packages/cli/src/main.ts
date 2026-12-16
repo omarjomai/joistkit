@@ -13,12 +13,14 @@ import { PROFILE_IDS, templateDirFor as defaultTemplateDirFor } from './profiles
 
 const USAGE = `Usage: joist new <app> --profile <profile> [--json]
        joist verify [--json]
+       joist profiles [--json]
 
   new          create an app shell in a new folder
     <app>        folder and app name: lowercase letters, digits and single dashes
     --profile    the app profile; supported: ${PROFILE_IDS.join(', ')}
   verify       run every check of the app in this folder and write the evidence report
                (joist verify --help)
+  profiles     list the profiles that new accepts, one per line
   --json       print exactly one JSON document to stdout
   --help       print this help
 `;
@@ -45,7 +47,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
   }
   const json = argv.includes('--json');
   // The command is known from the first argument even when parsing the rest fails.
-  const command: string | null = argv[0] === 'new' ? 'new' : null;
+  const command: string | null = argv[0] === 'new' || argv[0] === 'profiles' ? argv[0] : null;
   try {
     let parsed;
     try {
@@ -61,6 +63,12 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const { values, positionals } = parsed;
     if (values.help) {
       io.stdout(USAGE);
+      return 0;
+    }
+    if (positionals[0] === 'profiles') {
+      // specs/015-mcp-server/contracts/cli-profiles.md: reads nothing, writes nothing.
+      if (positionals.length !== 1 || values.profile !== undefined) throw new CliError('USAGE', `joist profiles takes no arguments.\n\n${USAGE}`);
+      io.stdout(json ? `${JSON.stringify({ ok: true, command, profiles: PROFILE_IDS })}\n` : PROFILE_IDS.map((id) => `${id}\n`).join(''));
       return 0;
     }
     if (positionals[0] !== 'new') {
@@ -116,9 +124,21 @@ export async function run(argv: string[], io: Io): Promise<number> {
 // Run only when executed directly (not when imported by tests). Compared by path rather than with
 // import.meta.main, which needs Node 24.2 or newer.
 if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // A wrapper (the MCP server, spec 015) may start the CLI with an IPC channel: the message
+  // "interrupt", or the channel closing, interrupts the run as Ctrl-C does, on every system
+  // (specs/015-mcp-server/contracts/cli-interrupt.md). A terminal has no channel; stdin stays unread.
+  const interrupt = new AbortController();
+  if (process.channel !== undefined) {
+    process.on('message', (message) => {
+      if (message === 'interrupt') interrupt.abort();
+    });
+    process.on('disconnect', () => interrupt.abort());
+    process.channel.unref(); // never keeps the CLI running once its work is done
+  }
   process.exitCode = await run(process.argv.slice(2), {
     cwd: process.cwd(),
     stdout: (s) => process.stdout.write(s),
     stderr: (s) => process.stderr.write(s),
+    signal: interrupt.signal,
   });
 }

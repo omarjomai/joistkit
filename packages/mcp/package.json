@@ -1,0 +1,10 @@
+{
+  "name": "@joistkit/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server wrapping the joist CLI (spec 015). Standard library only; run with `node packages/mcp/src/main.ts [--allow-writes]`.",
+  "engines": {
+    "node": ">=24"
+  }
+}
